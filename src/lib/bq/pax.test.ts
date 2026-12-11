@@ -135,6 +135,23 @@ describe("PAX backend selection", () => {
     expect(filteredSql).toContain("LIMIT 100");
   });
 
+  it("treats a non-positive DuckDB events limit as unlimited, like the legacy path", async () => {
+    // The events API route maps a missing ?limit= to 0 (Number(null)). "Load
+    // all" sends no limit, so LIMIT 0 here emptied the PAX page's event list.
+    process.env.DUCKDB_ENABLED = "true";
+    duckQuery.mockResolvedValue([]);
+
+    await getEvents(7, undefined, { limit: 0 });
+    const [unlimitedSql, unlimitedParams] = duckQuery.mock.calls[0];
+    expect(String(unlimitedSql)).not.toContain("LIMIT");
+    expect(unlimitedParams).toEqual([7]);
+
+    await getEvents(7, undefined, { limit: 100 });
+    const [limitedSql, limitedParams] = duckQuery.mock.calls[1];
+    expect(String(limitedSql)).toContain("LIMIT ?");
+    expect(limitedParams).toEqual([7, 100]);
+  });
+
   it("executes the native service branches for every migrated export", async () => {
     process.env.DUCKDB_ENABLED = "true";
     duckQuery.mockResolvedValue([]);

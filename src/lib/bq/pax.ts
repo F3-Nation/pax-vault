@@ -257,9 +257,12 @@ export async function getEvents(
     capability: "events",
     env: process.env,
     duckdb: async () => {
-      const limit = Number.isFinite(opts?.limit)
-        ? Number(opts!.limit)
-        : undefined;
+      // Non-positive means "no limit", matching the legacy path and the
+      // region/AO queries: the events route turns a missing ?limit= into 0.
+      const limit =
+        Number.isFinite(opts?.limit) && Number(opts!.limit) > 0
+          ? Number(opts!.limit)
+          : undefined;
       const adapter = new DuckDbQueryAdapter(getDuckDbRuntime());
       const clauses = [
         `EXISTS (SELECT 1 FROM UNNEST(attendance) AS u(a)
