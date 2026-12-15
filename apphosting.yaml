@@ -3,9 +3,10 @@
 runConfig:
   minInstances: 1
   memoryMiB: 4096
+  # Set explicitly: App Hosting rejects 4096 MiB when cpu is unset.
+  cpu: 1
   # maxInstances: 100
   # concurrency: 80
-  # cpu: 1
 
 # Environment variables and secrets.
 env:

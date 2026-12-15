@@ -1,9 +1,11 @@
 # Overrides just for Staging
 runConfig:
-  minInstances: 0
+  minInstances: 1
   # Sized for a refresh overlap: two releases in memory-backed /tmp plus two
   # DuckDB handles at DUCKDB_MEMORY_LIMIT plus the Node heap (~1.6GB worst case).
   memoryMiB: 4096
+  # Set explicitly: App Hosting rejects 4096 MiB when cpu is unset.
+  cpu: 1
 
 env:
   # Staging Clear Text
