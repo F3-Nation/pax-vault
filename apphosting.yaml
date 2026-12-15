@@ -2,7 +2,7 @@
 # See https://firebase.google.com/docs/app-hosting/configure#cloud-run
 runConfig:
   minInstances: 1
-  memoryMiB: 2048
+  memoryMiB: 4096
   # maxInstances: 100
   # concurrency: 80
   # cpu: 1
@@ -122,7 +122,7 @@ env:
   - variable: DUCKDB_MAX_LKG_AGE_MS
     value: "86400000"
   - variable: DUCKDB_MEMORY_LIMIT
-    value: "384MB"
+    value: "1GB"
   - variable: DUCKDB_MAX_RELEASE_BYTES
     value: "536870912"
   - variable: DUCKDB_MAX_OBJECT_BYTES

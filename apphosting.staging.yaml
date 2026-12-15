@@ -1,9 +1,9 @@
 # Overrides just for Staging
 runConfig:
-  minInstances: 1
+  minInstances: 0
   # Sized for a refresh overlap: two releases in memory-backed /tmp plus two
   # DuckDB handles at DUCKDB_MEMORY_LIMIT plus the Node heap (~1.6GB worst case).
-  memoryMiB: 2048
+  memoryMiB: 4096
 
 env:
   # Staging Clear Text
@@ -34,7 +34,7 @@ env:
   - variable: DUCKDB_MAX_LKG_AGE_MS
     value: "36000000000"
   - variable: DUCKDB_MEMORY_LIMIT
-    value: "384MB"
+    value: "1GB"
   - variable: DUCKDB_MAX_RELEASE_BYTES
     value: "536870912"
   - variable: DUCKDB_MAX_OBJECT_BYTES
