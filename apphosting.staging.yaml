@@ -4,8 +4,8 @@ runConfig:
   # Sized for a refresh overlap: two releases in memory-backed /tmp plus two
   # DuckDB handles at DUCKDB_MEMORY_LIMIT plus the Node heap (~1.6GB worst case).
   memoryMiB: 4096
-  # Set explicitly: App Hosting rejects 4096 MiB when cpu is unset.
-  cpu: 1
+  # App Hosting requires at least 2 CPUs for 4096 MiB (rejects cpu: 1).
+  cpu: 2
 
 env:
   # Staging Clear Text
