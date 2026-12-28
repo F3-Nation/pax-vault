@@ -231,9 +231,9 @@ export default function App() {
               Zoom all the way in
             </h2>
             <p className="mx-auto mt-2 max-w-2xl text-sm text-default-600">
-              Six levels of drill-down, all connected. Start at the Nation and
-              click your way down to a single PAX — or start with a name and
-              walk back up. Breadcrumbs keep you oriented the whole way.
+              See where your AO fits in F3 Nation. Some Areas belong to a
+              Territory, while others belong directly to a Sector. Search for a
+              Region, AO, or PAX to explore workout history.
             </p>
           </div>
 

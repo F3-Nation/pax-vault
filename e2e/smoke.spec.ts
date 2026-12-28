@@ -53,6 +53,18 @@ test.describe("pax-vault smoke", () => {
   test("public landing page renders", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByText(/PAX Vault/i).first()).toBeVisible();
+    const levels = [
+      "Nation",
+      "Sector",
+      "Territory",
+      "Area",
+      "Region",
+      "AO",
+      "PAX",
+    ];
+    await expect(
+      page.locator("#tour").getByText(new RegExp(`^(${levels.join("|")})$`)),
+    ).toHaveText(levels);
   });
 
   test("unauthenticated stats route redirects to landing", async ({ page }) => {
