@@ -1,6 +1,20 @@
 # Nation, Sector, Territory and Area pages: plan
 
-Status: draft for approval, 2026-12-28. Nothing here is built yet.
+Status: built on `feat/org-pages`, 2026-12-28.
+
+Changed while building, after checking the numbers on the DuckDB release:
+
+- **Full history is stricter.** Logging at the start of the prior period was not
+  enough: two regions with gaps showed over 1,000% growth. A region must also
+  have logged in 75% of the prior period's weeks. That leaves 219 regions, with
+  posts up 2.0%.
+- **Gone quiet needs 10 workouts in 24 months**, so a region that logged once as
+  a trial is not listed. New regions and AOs need 3 workouts.
+- **Fastest growing skips** regions with under 100 prior posts, or whose workouts
+  more than tripled, which means logging caught up.
+- **34 regions are listed as struggling** nationwide.
+- **The trend lines cover the compared regions only**, so the chart and the
+  percentages agree. The 30-day chart shows days, with no prior line.
 
 ## Goal
 

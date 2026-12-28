@@ -27,10 +27,10 @@ action**. Nothing here is a pressing code defect.
 
 ## Blocked on a product decision
 
-- **Charts (#2 / #18 trend deltas).** Charts are intentionally hidden site-wide
-  (region/area/sector). "Ship charts properly" = un-hide all three consistently
-  **and** fix the chart-quality issues (readable labels, color-encoding), then
-  add trend deltas/CTAs. Real feature work — awaiting a go/no-go.
+- **Region chart (#2 / #18 trend deltas).** The Region page's chart is still
+  hidden. The Nation, Sector, Territory and Area pages now have a readable trend
+  chart with deltas (`src/components/org/Trends.tsx`) that it could reuse.
+  Awaiting a go/no-go.
 - **#19 — warmer empty/celebration copy.** Subjective; pair on it if wanted.
 
 ## Operator actions (not code — see [ops-runbook.md](ops-runbook.md))

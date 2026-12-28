@@ -92,3 +92,13 @@ BigQuery returns `{value: N}` wrappers and `bigint` values. The loaders normaliz
 - **Location must be explicit**: The dataset is in `us-central1`. The SDK's `BigQuery` constructor `location` param does NOT propagate to `query()` calls in v8.x. Both must set `location` explicitly, or queries fail with "Table not found in us-central1" (misleading — it's actually a job routing issue).
 - **Location default was wrong**: The original code defaulted to `"US"` (multi-region), but the dataset is in `us-central1` (single region). The `"US"` default happened not to break prod because the constructor `location` doesn't propagate to `query()`, so the SDK auto-detected. But it caused confusing error messages when debugging.
 - **Service account permissions**: The `pax-vault-bigquery-prod` service account has read access to all three datasets. Use it for both local and prod.
+
+## Nation, Sector, Territory and Area pages
+
+`src/lib/bq/org-page.ts` runs two DuckDB queries for all four pages: one for the selected period, one for the health section (always the last 12 months). Thresholds for struggling regions live in `HEALTH_RULES` (`src/lib/orgPage.ts`).
+
+- **Read attendance from `pv_attendance`, not `UNNEST(pv_events.attendance)`.** It holds the same rows minus fartsacks and is about six times faster at Nation scale.
+- **Percentages are like-for-like.** Only regions that logged around the start of the prior period and in at least 75% of its weeks are compared. Counting every region turned 2% growth into about 15%.
+- **`pax_count` can be a typo** (one workout claims 6,865,883). DuckDB totals use the attendance list when it is over 500 (`COUNTED_PAX_SQL`).
+- **Some workouts are dated in the future**, up to the year 3034. These pages ignore them.
+- **Never name a result field `value`.** `normalizeDeep` unwraps any object with that key, because BigQuery wraps dates that way.

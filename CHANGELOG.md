@@ -10,10 +10,20 @@ signing up), **fartsack** (signed up but didn't show).
 
 ---
 
-## December 2026 — Territories
+## December 2026 — Territories and the Nation
 
 **Added**
 
+- **A real Nation page** — totals and trends for everyone logging in F3 Nation
+  Data, plus every Sector. Open it from the menu.
+- **Fuller Sector, Territory, and Area pages** — trends, fastest-growing
+  regions, regions new to PAX Vault, new AOs, and when and how PAX work out.
+- **Health section** — regions whose posts have dropped or that have stopped
+  logging, how many new PAX come back, and Kotter counts.
+- **Quick time buttons** on those pages: 30 days, 90 days, 6 months, year to
+  date, 12 months, or all time. Percentages only compare regions that logged
+  throughout both periods, so regions joining PAX Vault don't look like growth.
+- **Last 30 Days and Last 12 Months** date filters on Region, AO, and PAX pages.
 - **Territory pages** — totals for a Territory and a breakdown of every Area in
   it. Sector pages now list their Territories too.
 - **Search finds Sectors, Territories, and Areas**, not just Regions, AOs, and
@@ -26,6 +36,11 @@ signing up), **fartsack** (signed up but didn't show).
 - **Breadcrumbs show the full path** — Nation → Sector → Territory → Area →
   Region → AO — and skip levels that don't apply. PAX pages keep just the home
   region link under the name.
+
+**Fixed**
+
+- **Typos no longer inflate average PAX.** A workout entered with an impossible
+  PAX count (over 500) now counts the PAX actually listed.
 
 ---
 
