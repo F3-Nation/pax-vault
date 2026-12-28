@@ -1,18 +1,14 @@
 /**
- * Drill-down hierarchy diagram for the landing page.
- *
- * Visualizes the six levels PAX Vault lets you navigate:
- * Nation → Sector → Area → Region → AO → PAX.
- *
- * Presentational only — a vertical stack on small screens, a horizontal chain
- * from `md` up. The connector chevron rotates to match the axis.
+ * F3 hierarchy overview. Not every Area belongs to a Territory.
+ * Stack the cards until the full row fits, rotating the chevrons to match.
  */
 import { Fragment } from "react";
 
 const LEVELS: ReadonlyArray<{ name: string; blurb: string }> = [
   { name: "Nation", blurb: "All regions" },
-  { name: "Sector", blurb: "Area rollups" },
-  { name: "Area", blurb: "Region groups" },
+  { name: "Sector", blurb: "Territories & Areas" },
+  { name: "Territory", blurb: "Groups of Areas" },
+  { name: "Area", blurb: "Groups of Regions" },
   { name: "Region", blurb: "Leaders & AOs" },
   { name: "AO", blurb: "Site trends" },
   { name: "PAX", blurb: "One man's record" },
@@ -20,7 +16,7 @@ const LEVELS: ReadonlyArray<{ name: string; blurb: string }> = [
 
 export function HierarchyDiagram() {
   return (
-    <div className="flex flex-col items-stretch gap-2 md:flex-row">
+    <div className="flex flex-col items-stretch gap-2 lg:flex-row">
       {LEVELS.map((level, i) => (
         <Fragment key={level.name}>
           <div className="flex-1 rounded-xl border border-default-200 bg-content1 px-3 py-2.5 text-center shadow-sm">
@@ -40,7 +36,7 @@ export function HierarchyDiagram() {
                 strokeLinecap="round"
                 strokeLinejoin="round"
                 aria-hidden="true"
-                className="h-4 w-4 rotate-90 text-primary md:rotate-0"
+                className="h-4 w-4 rotate-90 text-primary lg:rotate-0"
               >
                 <path d="M9 6l6 6-6 6" />
               </svg>
