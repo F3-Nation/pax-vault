@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { searchAll } from "@/lib/bq/search";
+import { EMPTY_SEARCH, searchAll } from "@/lib/bq/search";
 import { getSessionUser } from "@/lib/auth/server";
 import { reportError } from "@/lib/observability";
 import { DuckDbDependencyError } from "@/lib/duckdb/errors";
@@ -16,10 +16,7 @@ export async function GET(request: Request) {
   const includeInactive = searchParams.get("includeInactive") === "true";
 
   if (q.length < 2) {
-    return NextResponse.json(
-      { regions: [], aos: [], pax: [] },
-      { status: 200 },
-    );
+    return NextResponse.json(EMPTY_SEARCH, { status: 200 });
   }
 
   try {

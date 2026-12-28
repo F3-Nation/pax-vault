@@ -182,8 +182,8 @@ recovery target.
 The exact capability flags are `DUCKDB_SEARCH_ENABLED`,
 `DUCKDB_EVENTS_ENABLED`, `DUCKDB_STATS_PAX_ENABLED`,
 `DUCKDB_STATS_REGION_ENABLED`, `DUCKDB_STATS_AREA_ENABLED`,
-`DUCKDB_STATS_SECTOR_ENABLED`, `DUCKDB_STATS_AO_ENABLED`, and
-`DUCKDB_AUTH_ENABLED`. An unset
+`DUCKDB_STATS_TERRITORY_ENABLED`, `DUCKDB_STATS_SECTOR_ENABLED`,
+`DUCKDB_STATS_AO_ENABLED`, and `DUCKDB_AUTH_ENABLED`. An unset
 capability flag inherits `DUCKDB_ENABLED`; an explicit `true` or `false`
 overrides that default. `DUCKDB_ENABLED=false` is the global cutback and
 always wins, including over per-capability `true`. There is no enabled-path

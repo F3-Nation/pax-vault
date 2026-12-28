@@ -1,13 +1,36 @@
 import { queryBigQuery } from "@/lib/db";
 import { RegionInfo, AOInfo, PAXInfo } from "@/lib/types";
+import { ancestorsOf, resolveAncestors, type OrgNode } from "@/lib/hierarchy";
+import { getOrgIndex } from "./hierarchy";
 import { getDuckDbRuntime } from "@/lib/duckdb/factory";
 import { DuckDbQueryAdapter, selectDuckDbOrLegacy } from "@/lib/duckdb/query";
 
+/** Names of the orgs above a result, highest first. */
+type WithTrail<T> = T & { trail: string[] };
+
+export type OrgSearchHit = WithTrail<
+  Pick<OrgNode, "level" | "id" | "name" | "logo_url" | "is_active">
+>;
+
 export type SearchAllResult = {
-  regions: RegionInfo[];
-  aos: AOInfo[];
+  sectors: OrgSearchHit[];
+  territories: OrgSearchHit[];
+  areas: OrgSearchHit[];
+  regions: WithTrail<RegionInfo>[];
+  aos: WithTrail<AOInfo>[];
   pax: PAXInfo[];
 };
+
+export const EMPTY_SEARCH: Readonly<SearchAllResult> = {
+  sectors: [],
+  territories: [],
+  areas: [],
+  regions: [],
+  aos: [],
+  pax: [],
+};
+
+const MAX_PER_GROUP = 50;
 
 type SearchAllRow = {
   regions: RegionInfo[] | null;
@@ -21,8 +44,63 @@ export async function searchAll(
   includeInactive = false,
 ): Promise<SearchAllResult> {
   const term = (q || "").trim();
-  if (term.length < 2) return { regions: [], aos: [], pax: [] };
+  if (term.length < 2) return { ...EMPTY_SEARCH };
 
+  // A failure in either half must reject: a partial result would read as
+  // "no matches" in the UI.
+  const [index, rows] = await Promise.all([
+    getOrgIndex(userIdentifier),
+    searchRows(term, userIdentifier, includeInactive),
+  ]);
+
+  const names = (orgs: OrgNode[]) => orgs.map((org) => org.name);
+  const needle = term.toLowerCase();
+  const orgs = (level: OrgNode["level"]): OrgSearchHit[] =>
+    [...index.values()]
+      .filter(
+        (org) =>
+          org.level === level &&
+          (includeInactive || org.is_active) &&
+          org.name.toLowerCase().includes(needle),
+      )
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .slice(0, MAX_PER_GROUP)
+      .map(({ id, name, logo_url, is_active }) => ({
+        level,
+        id,
+        name,
+        logo_url,
+        is_active,
+        trail: names(ancestorsOf(index, id)),
+      }));
+
+  return {
+    sectors: orgs("sector"),
+    territories: orgs("territory"),
+    areas: orgs("area"),
+    regions: rows.regions.map((region) => ({
+      ...region,
+      trail: names(ancestorsOf(index, region.region_id)),
+    })),
+    aos: rows.aos.map((ao) => ({
+      ...ao,
+      trail: names(resolveAncestors(index, "ao", [ao.region_id])),
+    })),
+    pax: rows.pax,
+  };
+}
+
+type SearchRows = {
+  regions: RegionInfo[];
+  aos: AOInfo[];
+  pax: PAXInfo[];
+};
+
+async function searchRows(
+  term: string,
+  userIdentifier: string | undefined,
+  includeInactive: boolean,
+): Promise<SearchRows> {
   return selectDuckDbOrLegacy({
     capability: "search",
     env: process.env,
@@ -103,7 +181,7 @@ export async function searchAll(
       const rows = await queryBigQuery<SearchAllRow>(
         query,
         userIdentifier,
-        `unified search: ${q}`,
+        `unified search: ${term}`,
         { term: likePattern },
       );
 

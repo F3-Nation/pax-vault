@@ -5,6 +5,7 @@ import {
   SectorInfo,
   SectorSummary,
   SectorAreaBreakdown,
+  SectorTerritoryBreakdown,
   ChartData,
 } from "@/lib/types";
 import { DateRangeFilters } from "@/lib/filters";
@@ -163,6 +164,7 @@ export async function getPageData(
 ): Promise<{
   info: SectorInfo | null;
   summary: SectorSummary | null;
+  territoryBreakdown: SectorTerritoryBreakdown[] | null;
   areaBreakdown: SectorAreaBreakdown[] | null;
   charts: ChartData[] | null;
 }> {
@@ -179,6 +181,47 @@ async function getSectorPageDataLegacy(
   userIdentifier?: string,
   opts?: DateRangeFilters,
 ): Promise<Awaited<ReturnType<typeof getPageData>>> {
+  const id = Number(sectorId);
+  // BigQuery's `pv_events` only fills sector_org_id when the Area sits directly
+  // under the Sector, so also reach events through the Sector's Territories.
+  // `area_org_id` and `pv_areas.sector_id` hold raw parent ids there.
+  const territories = `SELECT territory_id FROM pv_territories WHERE sector_id = ${id}`;
+  const page = await getAreaRollupLegacy<SectorInfo>(
+    {
+      scopeSql: `(
+          sector_org_id = ${id}
+          OR area_org_id IN (${territories})
+          OR area_org_id IN (
+            SELECT area_id FROM pv_areas
+            WHERE sector_id = ${id} OR sector_id IN (${territories})
+          )
+        )`,
+      infoSql: `SELECT AS STRUCT sector_id, sector_name, logo_url, is_active, areas
+        FROM pv_sectors WHERE sector_id = ${id} LIMIT 1`,
+      label: `sector ${id}`,
+    },
+    userIdentifier,
+    opts,
+  );
+  // The cutback path has no territory column to group by; the page omits the
+  // Territories table when this is empty.
+  return { ...page, territoryBreakdown: [] };
+}
+
+/**
+ * BigQuery page query for any org whose children are Areas (Sector and
+ * Territory). `scopeSql` picks the events; `infoSql` selects the org's row.
+ */
+export async function getAreaRollupLegacy<TInfo>(
+  org: { scopeSql: string; infoSql: string; label: string },
+  userIdentifier?: string,
+  opts?: DateRangeFilters,
+): Promise<{
+  info: TInfo | null;
+  summary: SectorSummary | null;
+  areaBreakdown: SectorAreaBreakdown[] | null;
+  charts: ChartData[] | null;
+}> {
   const dateFilterClauses = buildDateFilterClauses(opts);
   const dateFilterSql = dateFilterClauses.length
     ? `AND ${dateFilterClauses.join("\n      AND ")}`
@@ -210,7 +253,7 @@ async function getSectorPageDataLegacy(
         ? "INTERVAL 1 WEEK"
         : "INTERVAL 1 DAY";
 
-  const query = `-- SECTOR PAGE LOAD
+  const query = `-- AREA ROLLUP PAGE LOAD
     WITH
       events AS (
         SELECT
@@ -226,7 +269,7 @@ async function getSectorPageDataLegacy(
           -- 'fartsack IS NOT TRUE' keeps legacy rows (flag NULL/FALSE) + attendees.
           ARRAY(SELECT a FROM UNNEST(attendance) a WHERE a.fartsack IS NOT TRUE) AS attendance
         FROM pv_events
-        WHERE sector_org_id = ${sectorId}
+        WHERE ${org.scopeSql}
           ${dateFilterSql}
       ),
       attendance_flat AS (
@@ -242,8 +285,8 @@ async function getSectorPageDataLegacy(
       ),
 
       -- Fart Sack King / Ghost King: PAX with the most no-shows (fartsacks) /
-      -- unannounced posts (ghosts) in this sector, counted from the raw
-      -- pv_events table (same sector + date filters) since the events CTE strips
+      -- unannounced posts (ghosts) in this org, counted from the raw
+      -- pv_events table (same scope + date filters) since the events CTE strips
       -- fartsacks. All PAX tied at the top count are kept so the UI can surface
       -- ties; empty when nobody has any.
       flag_counts AS (
@@ -254,7 +297,7 @@ async function getSectorPageDataLegacy(
           COUNTIF(a.ghost IS TRUE) AS ghost_count
         FROM pv_events e
         JOIN UNNEST(e.attendance) a
-        WHERE e.sector_org_id = ${sectorId}
+        WHERE ${org.scopeSql}
           AND (a.fartsack IS TRUE OR a.ghost IS TRUE)
           ${dateFilterSql}
         GROUP BY a.user_id
@@ -299,8 +342,8 @@ async function getSectorPageDataLegacy(
         GROUP BY area_org_id
       ),
 
-      -- Sector-level aggregates
-      sector_event_metrics AS (
+      -- Org-level aggregates
+      org_event_metrics AS (
         SELECT
           COUNT(DISTINCT event_id) AS event_count,
           COUNT(DISTINCT area_org_id) AS area_count,
@@ -309,7 +352,7 @@ async function getSectorPageDataLegacy(
           AVG(CAST(pax_count AS FLOAT64)) AS pax_count_average
         FROM events
       ),
-      sector_attendance_metrics AS (
+      org_attendance_metrics AS (
         SELECT
           COUNT(
             DISTINCT IF(
@@ -361,16 +404,10 @@ async function getSectorPageDataLegacy(
         ) AS d
       )
     SELECT
-      -- Sector info
-      (
-        SELECT AS STRUCT
-          sector_id, sector_name, logo_url, is_active, areas
-        FROM pv_sectors
-        WHERE sector_id = ${sectorId}
-        LIMIT 1
-      ) AS sectorInfo,
+      -- Org info
+      (${org.infoSql}) AS info,
 
-      -- Sector-level summary
+      -- Org-level summary
       (
         SELECT AS STRUCT
           em.event_count,
@@ -391,8 +428,8 @@ async function getSectorPageDataLegacy(
             FROM ghost_kings
             ORDER BY f3_name
           ) AS ghost_kings
-        FROM sector_event_metrics em
-        CROSS JOIN sector_attendance_metrics am
+        FROM org_event_metrics em
+        CROSS JOIN org_attendance_metrics am
       ) AS summary,
 
       -- Area breakdown
@@ -436,14 +473,14 @@ async function getSectorPageDataLegacy(
   `;
 
   const results = await queryBigQuery<{
-    sectorInfo: SectorInfo;
+    info: TInfo;
     summary: SectorSummary;
     areaBreakdown: SectorAreaBreakdown[];
     charts: ChartData[];
-  }>(query, userIdentifier, `fetch sector data for sector ${sectorId}`);
+  }>(query, userIdentifier, `fetch area rollup for ${org.label}`);
 
   return {
-    info: results?.[0]?.sectorInfo || null,
+    info: results?.[0]?.info || null,
     summary: results?.[0]?.summary || null,
     areaBreakdown: results?.[0]?.areaBreakdown || null,
     charts: results?.[0]?.charts || null,
@@ -454,12 +491,45 @@ async function getSectorPageDataDuckDb(
   sectorId: number,
   opts?: DateRangeFilters,
 ): Promise<Awaited<ReturnType<typeof getPageData>>> {
-  const db = new DuckDbQueryAdapter(getDuckDbRuntime());
+  const [info, { row, ...page }] = await Promise.all([
+    new DuckDbQueryAdapter(getDuckDbRuntime()).execute<SectorInfo>(
+      `SELECT sector_id, sector_name, logo_url, is_active, areas
+         FROM pv_sectors WHERE sector_id = ? LIMIT 1`,
+      [sectorId],
+    ),
+    getAreaRollupDuckDb("sector_org_id", sectorId, opts, true),
+  ]);
+  return {
+    info: info[0] ?? null,
+    ...page,
+    // Areas directly under the sector have no territory; they are covered by
+    // the area breakdown.
+    territoryBreakdown: (row?.territory_breakdown ?? []).flatMap(
+      ({ id, name, ...rest }) =>
+        id === null
+          ? []
+          : [{ territory_id: id, territory_name: name, ...rest }],
+    ),
+  };
+}
+
+/** DuckDB counterpart of `getAreaRollupLegacy`, without the org's own row. */
+export async function getAreaRollupDuckDb(
+  column: "sector_org_id" | "territory_org_id",
+  orgId: number,
+  opts?: DateRangeFilters,
+  withTerritories = false,
+): Promise<{
+  row: RollupRow | undefined;
+  summary: SectorSummary;
+  areaBreakdown: SectorAreaBreakdown[];
+  charts: ChartData[];
+}> {
   const range = buildRangeDates(opts?.range);
   const start = opts?.startDate ?? range.startDate;
   const end = opts?.endDate ?? range.endDate;
-  const params: unknown[] = [sectorId];
-  const filters = ["sector_org_id = ?"];
+  const params: unknown[] = [orgId];
+  const filters = [`${column} = ?`];
   if (start) {
     filters.push("event_date >= CAST(? AS DATE)");
     params.push(start);
@@ -468,36 +538,27 @@ async function getSectorPageDataDuckDb(
     filters.push("event_date <= CAST(? AS DATE)");
     params.push(end);
   }
-  // Aggregation runs in DuckDB: one row comes back, not the sector's events.
-  const [info, rows] = await Promise.all([
-    db.execute<SectorInfo>(
-      `SELECT sector_id, sector_name, logo_url, is_active, areas
-         FROM pv_sectors WHERE sector_id = ? LIMIT 1`,
-      [sectorId],
+  // Aggregation runs in DuckDB: one row comes back, not the org's events.
+  const rows = await new DuckDbQueryAdapter(
+    getDuckDbRuntime(),
+  ).execute<RollupRow>(
+    rollupPageSql(
+      filters.join(" AND "),
+      chartUnit(start, end),
+      "area",
+      withTerritories,
     ),
-    db.execute<RollupRow>(
-      rollupPageSql(filters.join(" AND "), chartUnit(start, end), "area"),
-      params,
-    ),
-  ]);
+    params,
+  );
   const row = rows[0];
-  const { ao_count, ...totals } = rollupSummary(row);
   return {
-    info: info[0] ?? null,
+    row,
     summary: {
-      event_count: totals.event_count,
+      ...rollupSummary(row),
       area_count: Number(row?.area_count ?? 0),
-      ao_count,
-      active_pax: totals.active_pax,
-      unique_pax: totals.unique_pax,
-      unique_qs: totals.unique_qs,
-      fng_count: totals.fng_count,
-      pax_count_average: totals.pax_count_average,
-      fartsack_kings: totals.fartsack_kings,
-      ghost_kings: totals.ghost_kings,
     },
     areaBreakdown: (row?.breakdown ?? []).map(({ id, name, ...rest }) => ({
-      area_id: id as number,
+      area_id: id,
       area_name: name,
       ...rest,
     })),

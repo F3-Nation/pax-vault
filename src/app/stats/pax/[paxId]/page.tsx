@@ -89,17 +89,10 @@ export default async function PaxDetailPage({
   return (
     <main className="flex min-h-screen flex-col items-center justify-start pt-10 pb-10">
       <div className="grid grid-cols-1 gap-6 w-full max-w-6xl pb-6 px-4">
-        {/* Breadcrumb */}
+        {/* Breadcrumb — no org chain here; the home region is linked below */}
         <Breadcrumb
           items={buildBreadcrumb({
             includeNation: false,
-            parent:
-              paxData.info?.home_region_id && paxData.info?.home_region_name
-                ? {
-                    label: paxData.info.home_region_name,
-                    href: `/stats/region/${paxData.info.home_region_id}`,
-                  }
-                : null,
             current: paxData.info?.f3_name ?? "PAX",
           })}
         />
@@ -108,7 +101,11 @@ export default async function PaxDetailPage({
         <PageHeader
           image={paxData.info?.avatar_url ?? undefined}
           name={paxData.info?.f3_name ?? undefined}
-          link={`/stats/region/${paxData.info?.home_region_id ?? undefined}`}
+          link={
+            paxData.info?.home_region_id
+              ? `/stats/region/${paxData.info.home_region_id}`
+              : undefined
+          }
           linkName={paxData.info?.home_region_name ?? undefined}
           action={
             isOwner ? <EightBoxButton paxId={Number(paxId)} /> : undefined

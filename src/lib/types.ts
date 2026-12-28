@@ -308,8 +308,10 @@ export interface AreaData {
 export interface AreaInfo {
   area_id: number;
   area_name: string;
-  sector_id: number | null;
+  sector_id: number | null; // BigQuery stores the raw parent id here, even when it is a territory
   sector_name: string | null;
+  territory_id: number | null;
+  territory_name: string | null;
   logo_url: string | null;
   is_active: boolean;
   regions: { region_id: number; region_name: string; is_active: boolean }[];
@@ -350,6 +352,7 @@ export interface AreaRegionBreakdown {
 export interface SectorData {
   info: SectorInfo | null;
   summary: SectorSummary | null;
+  territoryBreakdown: SectorTerritoryBreakdown[] | null;
   areaBreakdown: SectorAreaBreakdown[] | null;
   charts: ChartData[] | null;
 }
@@ -377,9 +380,18 @@ export interface SectorSummary {
   ghost_kings: PaxLeader[]; // PAX tied for the most ghost events (attended unannounced); empty when none
 }
 
-/* USED FOR SECTOR AREA BREAKDOWN */
+/* USED FOR THE SECTOR PAGE'S TERRITORY BREAKDOWN */
+export interface SectorTerritoryBreakdown extends Omit<
+  SectorAreaBreakdown,
+  "area_id" | "area_name"
+> {
+  territory_id: number;
+  territory_name: string;
+}
+
+/* USED FOR SECTOR AND TERRITORY AREA BREAKDOWNS */
 export interface SectorAreaBreakdown {
-  area_id: number;
+  area_id: number | null; // Null groups workouts from regions that have no area
   area_name: string;
   event_count: number;
   ao_count: number;
@@ -388,6 +400,29 @@ export interface SectorAreaBreakdown {
   unique_qs: number;
   fng_count: number;
   pax_count_average: number;
+}
+
+/* =========================================================== */
+/*             TERRITORY-SPECIFIC TYPES BELOW                  */
+/* =========================================================== */
+
+// TERRITORY DATA MODEL
+export interface TerritoryData {
+  info: TerritoryInfo | null;
+  summary: SectorSummary | null; // Same shape: both roll up areas
+  areaBreakdown: SectorAreaBreakdown[] | null;
+  charts: ChartData[] | null;
+}
+
+/* USED ONLY FOR TERRITORY INFO */
+export interface TerritoryInfo {
+  territory_id: number;
+  territory_name: string;
+  sector_id: number | null;
+  sector_name: string | null;
+  logo_url: string | null;
+  is_active: boolean;
+  areas: { area_id: number; area_name: string; is_active: boolean }[];
 }
 
 /* ========================================================== */

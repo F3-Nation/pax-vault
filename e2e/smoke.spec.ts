@@ -117,8 +117,31 @@ test.describe("pax-vault smoke", () => {
     const res = await context.request.get("/api/search?q=no");
     expect(res.status()).toBe(200);
     const body = await res.json();
-    expect(body).toHaveProperty("regions");
-    expect(body).toHaveProperty("aos");
-    expect(body).toHaveProperty("pax");
+    for (const group of [
+      "sectors",
+      "territories",
+      "areas",
+      "regions",
+      "aos",
+      "pax",
+    ])
+      expect(body).toHaveProperty(group);
+  });
+
+  test("a territory found by search opens with its breadcrumb", async ({
+    page,
+    context,
+  }) => {
+    await signIn(context);
+    const res = await context.request.get("/api/search?q=carolina");
+    const [territory] = (await res.json()).territories;
+    expect(territory.trail.length).toBeGreaterThan(0);
+    await page.goto(`/stats/territory/${territory.id}`);
+    await expect(page.getByText("Territory Summary")).toBeVisible({
+      timeout: 15000,
+    });
+    await expect(
+      page.getByRole("link", { name: territory.trail[0] }).first(),
+    ).toHaveAttribute("href", /\/stats\/sector\/\d+/);
   });
 });

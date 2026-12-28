@@ -366,7 +366,8 @@ async function getAreaPageDataLegacy(
       -- Area info
       (
         SELECT AS STRUCT
-          area_id, area_name, sector_id, sector_name, logo_url, is_active, regions
+          area_id, area_name, sector_id, sector_name, territory_id, territory_name,
+          logo_url, is_active, regions
         FROM pv_areas
         WHERE area_id = ${areaId}
         LIMIT 1
@@ -473,7 +474,8 @@ async function getAreaPageDataDuckDb(
   // Aggregation runs in DuckDB: one row comes back, not the area's events.
   const [info, rows] = await Promise.all([
     db.execute<AreaInfo>(
-      `SELECT area_id, area_name, sector_id, sector_name, logo_url, is_active, regions
+      `SELECT area_id, area_name, sector_id, sector_name, territory_id,
+              territory_name, logo_url, is_active, regions
          FROM pv_areas WHERE area_id = ? LIMIT 1`,
       [areaId],
     ),

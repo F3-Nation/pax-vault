@@ -52,6 +52,7 @@ function safeExtra(
   const allowed = new Set([
     "regionId",
     "areaId",
+    "territoryId",
     "sectorId",
     "paxId",
     "eventInstanceId",

@@ -63,6 +63,12 @@ The service account is read-only across `f3data` except for a **table-level** `r
 
 Both tables are provisioned out of band (no migration runner). Writes go through `queryBigQuery()` as parameterized DML; DML-written rows are immediately UPDATE/DELETE-able (the streaming-buffer restriction applies only to streaming inserts). Timestamps are returned via `FORMAT_TIMESTAMP('%Y-%m-%dT%H:%M:%E3SZ', …)` so `new Date()` parses them the same on server and client.
 
+## Org Hierarchy
+
+Nation > Sector > Territory > Area > Region > AO, but levels can be skipped (an Area directly under a Sector, a Region directly under a Territory).
+
+**Never infer a parent's level from its column name.** BigQuery's `pv_areas.sector_id`, `pv_regions.area_id` and `pv_aos.region_id` hold the raw `orgs.parent_id`; for most Areas `sector_id` is a _Territory_ id with a null `sector_name`. The DuckDB release splits these into `territory_id` / `sector_id`. `src/lib/hierarchy.ts` resolves a parent by looking its id up across all levels; use `loadAncestors()` / `getOrgIndex()` (`src/lib/bq/hierarchy.ts`) for breadcrumbs, parent links and search trails. BigQuery's `pv_events` likewise has no territory column and a null `sector_org_id` under a Territory, so sector/territory rollups scope through `pv_areas` / `pv_territories`.
+
 ## Query Pattern
 
 Pax-vault uses a single-query-per-page pattern. Each page makes one BQ query with CTEs that returns STRUCTs and ARRAYs. Never split into multiple queries.

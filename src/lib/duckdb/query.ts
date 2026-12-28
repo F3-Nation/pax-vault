@@ -34,6 +34,7 @@ export type DuckDbCapability =
   | "stats_pax"
   | "stats_region"
   | "stats_area"
+  | "stats_territory"
   | "stats_sector"
   | "stats_ao"
   | "auth_allowlist"
@@ -46,6 +47,7 @@ const capabilityFlags: Record<DuckDbCapability, string> = {
   stats_pax: "DUCKDB_STATS_PAX_ENABLED",
   stats_region: "DUCKDB_STATS_REGION_ENABLED",
   stats_area: "DUCKDB_STATS_AREA_ENABLED",
+  stats_territory: "DUCKDB_STATS_TERRITORY_ENABLED",
   stats_sector: "DUCKDB_STATS_SECTOR_ENABLED",
   stats_ao: "DUCKDB_STATS_AO_ENABLED",
   auth_allowlist: "DUCKDB_AUTH_ENABLED",

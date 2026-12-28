@@ -34,7 +34,8 @@ import {
   getPageData as getSectorPage,
 } from "@/lib/bq/sectors";
 import { getEventById } from "@/lib/bq/events";
-import { searchAll } from "@/lib/bq/search";
+import { EMPTY_SEARCH, searchAll } from "@/lib/bq/search";
+import { getPageData as getTerritoryPage } from "@/lib/bq/territories";
 import { searchRegionsByName } from "@/lib/bq/regions";
 import { searchAOsByName } from "@/lib/bq/aos";
 import { searchUsersByName } from "@/lib/bq/pax";
@@ -247,8 +248,8 @@ describe("migrated service functions on the pinned native release fixture", () =
        CREATE TABLE pv_events(
         event_id INTEGER, event_date DATE, event_name VARCHAR, pax_count INTEGER,
         fng_count INTEGER, ao_org_id INTEGER, ao_name VARCHAR, region_org_id INTEGER,
-        region_name VARCHAR, area_org_id INTEGER, area_name VARCHAR, sector_org_id INTEGER,
-        sector_name VARCHAR,
+        region_name VARCHAR, area_org_id INTEGER, area_name VARCHAR, territory_org_id INTEGER,
+        territory_name VARCHAR, sector_org_id INTEGER, sector_name VARCHAR,
         first_f_ind INTEGER, second_f_ind INTEGER, third_f_ind INTEGER,
         types STRUCT(id INTEGER)[], tags STRUCT(id INTEGER)[],
          attendance STRUCT(user_id INTEGER, f3_name VARCHAR, q_ind INTEGER, fartsack BOOLEAN, ghost BOOLEAN, avatar_url VARCHAR)[]);
@@ -260,22 +261,24 @@ describe("migrated service functions on the pinned native release fixture", () =
       CREATE TABLE pv_regions(region_id INTEGER, region_name VARCHAR, area_id INTEGER, area_name VARCHAR, logo_url VARCHAR, is_active BOOLEAN, aos STRUCT(ao_org_id INTEGER)[], types STRUCT(id INTEGER)[], tags STRUCT(id INTEGER)[]);
       CREATE TABLE pv_aos(ao_id INTEGER, ao_name VARCHAR, region_id INTEGER, region_name VARCHAR, logo_url VARCHAR, is_active BOOLEAN, types STRUCT(id INTEGER)[], tags STRUCT(id INTEGER)[]);
        CREATE TABLE pv_pax(user_id INTEGER, f3_name VARCHAR, home_region_id INTEGER, home_region_name VARCHAR, avatar_url VARCHAR, status VARCHAR, start_date_override DATE, aos STRUCT(id INTEGER)[], regions STRUCT(id INTEGER)[], types STRUCT(id INTEGER)[], tags STRUCT(id INTEGER)[], lifetime_posts BIGINT, lifetime_qs BIGINT);
-      CREATE TABLE pv_areas(area_id INTEGER, area_name VARCHAR, sector_id INTEGER, sector_name VARCHAR, logo_url VARCHAR, is_active BOOLEAN, regions STRUCT(region_id INTEGER)[]);
-      CREATE TABLE pv_sectors(sector_id INTEGER, sector_name VARCHAR, logo_url VARCHAR, is_active BOOLEAN, areas STRUCT(area_id INTEGER)[]);
+      CREATE TABLE pv_areas(area_id INTEGER, area_name VARCHAR, sector_id INTEGER, sector_name VARCHAR, territory_id INTEGER, territory_name VARCHAR, logo_url VARCHAR, is_active BOOLEAN, regions STRUCT(region_id INTEGER)[]);
+      CREATE TABLE pv_territories(territory_id INTEGER, territory_name VARCHAR, sector_id INTEGER, sector_name VARCHAR, logo_url VARCHAR, is_active BOOLEAN, areas STRUCT(area_id INTEGER)[]);
+      CREATE TABLE pv_sectors(sector_id INTEGER, sector_name VARCHAR, territories STRUCT(territory_id INTEGER)[], logo_url VARCHAR, is_active BOOLEAN, areas STRUCT(area_id INTEGER)[]);
       CREATE TABLE pv_upcoming(start_date DATE, start_time VARCHAR, ao_name VARCHAR, ao_org_id INTEGER, region_org_id INTEGER, location_name VARCHAR, event_name VARCHAR, event_type VARCHAR, event_category VARCHAR, q_list STRUCT(user_id INTEGER)[]);
       CREATE TABLE pv_kotter(user_id INTEGER, f3_name VARCHAR, avatar_url VARCHAR, kotter_status VARCHAR, total_events INTEGER, first_event_date DATE, days_since_last_event INTEGER, last_event_date DATE, last_event_name VARCHAR, last_event_ao_name VARCHAR, last_event_ao_org_id INTEGER, bestie_list STRUCT(user_id INTEGER)[], home_region_id INTEGER);
        INSERT INTO pv_events VALUES
-        (1, DATE '2024-01-01', 'Alpha', 1, 0, NULL, NULL, 1, 'Alpha Region', 3, 'Area One', 5, 'Sector Five', 1, 0, 0, [{id:10}], [], [{user_id:10,f3_name:'Ace',q_ind:1,fartsack:false,ghost:false,avatar_url:NULL}]),
-        (2, DATE '2024-01-03', 'Bravo', 2, 1, 7, 'Bravo AO', 1, 'Alpha Region', 3, 'Area One', 5, 'Sector Five', 0, 1, 0, [{id:11}], [{id:21}], [{user_id:10,f3_name:'Ace',q_ind:1,fartsack:false,ghost:false,avatar_url:NULL},{user_id:11,f3_name:'Boo',q_ind:0,fartsack:true,ghost:false,avatar_url:NULL}]),
-         (3, DATE '2024-01-05', 'Charlie', 3, 0, 7, 'Bravo AO', 1, 'Alpha Region', 3, 'Area One', 5, 'Sector Five', 0, 0, 1, [], [], []);
+        (1, DATE '2024-01-01', 'Alpha', 1, 0, NULL, NULL, 1, 'Alpha Region', 3, 'Area One', 4, 'Territory Four', 5, 'Sector Five', 1, 0, 0, [{id:10}], [], [{user_id:10,f3_name:'Ace',q_ind:1,fartsack:false,ghost:false,avatar_url:NULL}]),
+        (2, DATE '2024-01-03', 'Bravo', 2, 1, 7, 'Bravo AO', 1, 'Alpha Region', 3, 'Area One', 4, 'Territory Four', 5, 'Sector Five', 0, 1, 0, [{id:11}], [{id:21}], [{user_id:10,f3_name:'Ace',q_ind:1,fartsack:false,ghost:false,avatar_url:NULL},{user_id:11,f3_name:'Boo',q_ind:0,fartsack:true,ghost:false,avatar_url:NULL}]),
+         (3, DATE '2024-01-05', 'Charlie', 3, 0, 7, 'Bravo AO', 1, 'Alpha Region', 3, 'Area One', 4, 'Territory Four', 5, 'Sector Five', 0, 0, 1, [], [], []);
        INSERT INTO pv_attendance VALUES
          (CURRENT_TIMESTAMP,1,10,1,1,0,DATE '2024-01-01',NULL,1,[],[],[]),
          (CURRENT_TIMESTAMP,2,10,2,1,0,DATE '2024-01-03',7,1,[],[],[]);
       INSERT INTO pv_regions VALUES (1,'Alpha Region',3,'Area One',NULL,true,[{ao_org_id:7}],[],[]);
       INSERT INTO pv_aos VALUES (7,'Bravo AO',1,'Alpha Region',NULL,true,[],[]);
        INSERT INTO pv_pax VALUES (10,'Ace',1,'Alpha Region',NULL,'active',NULL,[],[],[],[],2,2),(11,'Boo',1,'Alpha Region',NULL,'active',NULL,[],[],[],[],0,0);
-      INSERT INTO pv_areas VALUES (3,'Area One',5,'Sector Five',NULL,true,[{region_id:1}]);
-      INSERT INTO pv_sectors VALUES (5,'Sector Five',NULL,true,[{area_id:3}]);
+      INSERT INTO pv_territories VALUES (4,'Territory Four',5,'Sector Five',NULL,true,[{area_id:3}]);
+      INSERT INTO pv_areas VALUES (3,'Area One',5,'Sector Five',4,'Territory Four',NULL,true,[{region_id:1}]);
+      INSERT INTO pv_sectors VALUES (5,'Sector Five',[{territory_id:4}],NULL,true,[{area_id:3}]);
     `);
     const connection: DuckDbQueryConnection = {
       query: async <T>(sql: string, params?: unknown[]) => {
@@ -375,19 +378,38 @@ describe("migrated service functions on the pinned native release fixture", () =
         is_active: true,
       },
     ]);
-    expect(await searchAll("a")).toEqual({ regions: [], aos: [], pax: [] });
+    expect(await searchAll("a")).toEqual(EMPTY_SEARCH);
     expect(await searchAll("alp", undefined, true)).toEqual({
+      ...EMPTY_SEARCH,
       regions: [
         {
           region_id: 1,
           region_name: "Alpha Region",
           logo_url: null,
           is_active: true,
+          trail: ["Sector Five", "Territory Four", "Area One"],
         },
       ],
-      aos: [],
-      pax: [],
     });
+    expect(await searchAll("territory")).toEqual({
+      ...EMPTY_SEARCH,
+      territories: [
+        {
+          level: "territory",
+          id: 4,
+          name: "Territory Four",
+          logo_url: null,
+          is_active: true,
+          trail: ["Sector Five"],
+        },
+      ],
+    });
+    expect((await searchAll("bravo")).aos).toEqual([
+      expect.objectContaining({
+        ao_id: 7,
+        trail: ["Sector Five", "Territory Four", "Area One", "Alpha Region"],
+      }),
+    ]);
     expect(queryBigQuery).not.toHaveBeenCalled();
   });
 
@@ -408,12 +430,28 @@ describe("migrated service functions on the pinned native release fixture", () =
       ]),
     });
     expect(
+      await getTerritoryPage(4, undefined, {
+        startDate: "2024-01-01",
+        endDate: "2024-01-05",
+      }),
+    ).toMatchObject({
+      info: { territory_name: "Territory Four", sector_id: 5 },
+      summary: expect.objectContaining({ event_count: 3, area_count: 1 }),
+      areaBreakdown: [
+        expect.objectContaining({ area_id: 3, event_count: 3, unique_pax: 1 }),
+      ],
+    });
+    expect((await getTerritoryPage(999)).info).toBeNull();
+    expect(
       await getSectorPage(5, undefined, {
         startDate: "2024-01-01",
         endDate: "2024-01-05",
       }),
     ).toMatchObject({
       summary: expect.objectContaining({ event_count: 3, area_count: 1 }),
+      territoryBreakdown: [
+        expect.objectContaining({ territory_id: 4, event_count: 3 }),
+      ],
       charts: expect.arrayContaining([
         expect.objectContaining({ date: "2024-01-02", pax_count: 0 }),
       ]),
@@ -474,7 +512,7 @@ describe("migrated service functions on the pinned native release fixture", () =
         (CURRENT_TIMESTAMP,3,10,2,1,0,DATE '2024-01-03',7,1,[],[],[]),
         (CURRENT_TIMESTAMP,4,10,4,1,0,DATE '2024-01-04',7,2,[],[],[]);
       INSERT INTO pv_events VALUES
-        (4, DATE '2024-01-04', 'Delta', 1, 0, 7, 'Bravo AO', 2, 'Other Region', 3, 'Area One', 5, 'Sector Five', 0, 0, 1, [], [],
+        (4, DATE '2024-01-04', 'Delta', 1, 0, 7, 'Bravo AO', 2, 'Other Region', 3, 'Area One', 4, 'Territory Four', 5, 'Sector Five', 0, 0, 1, [], [],
           [{user_id:10,f3_name:'Ace',q_ind:1,fartsack:false,ghost:false,avatar_url:NULL}]);
     `);
 
@@ -524,13 +562,13 @@ describe("migrated service functions on the pinned native release fixture", () =
       INSERT INTO pv_pax VALUES
         (42,'Membership Fixture',1,'Alpha Region',NULL,'active',NULL,[],[],[],[],NULL,NULL);
       INSERT INTO pv_events VALUES
-        (4201, DATE '2024-02-01', 'False flag', 1, 0, 7, 'Bravo AO', 1, 'Alpha Region', 3, 'Area One', 5, 'Sector Five', 1, 0, 0, [], [],
+        (4201, DATE '2024-02-01', 'False flag', 1, 0, 7, 'Bravo AO', 1, 'Alpha Region', 3, 'Area One', 4, 'Territory Four', 5, 'Sector Five', 1, 0, 0, [], [],
           [{user_id:42,f3_name:'Membership Fixture',q_ind:1,fartsack:false,ghost:false,avatar_url:NULL}]),
-        (4202, DATE '2024-02-02', 'NULL flag', 1, 0, 7, 'Bravo AO', 1, 'Alpha Region', 3, 'Area One', 5, 'Sector Five', 0, 1, 0, [], [],
+        (4202, DATE '2024-02-02', 'NULL flag', 1, 0, 7, 'Bravo AO', 1, 'Alpha Region', 3, 'Area One', 4, 'Territory Four', 5, 'Sector Five', 0, 1, 0, [], [],
           [{user_id:42,f3_name:'Membership Fixture',q_ind:0,fartsack:NULL,ghost:false,avatar_url:NULL}]),
-        (4203, DATE '2024-02-03', 'True flag', 1, 0, 7, 'Bravo AO', 1, 'Alpha Region', 3, 'Area One', 5, 'Sector Five', 0, 0, 1, [], [],
+        (4203, DATE '2024-02-03', 'True flag', 1, 0, 7, 'Bravo AO', 1, 'Alpha Region', 3, 'Area One', 4, 'Territory Four', 5, 'Sector Five', 0, 0, 1, [], [],
           [{user_id:42,f3_name:'Membership Fixture',q_ind:1,fartsack:true,ghost:false,avatar_url:NULL}]),
-        (4204, DATE '2024-02-04', 'No attendance', 0, 0, 7, 'Bravo AO', 1, 'Alpha Region', 3, 'Area One', 5, 'Sector Five', 0, 0, 0, [], [], [])
+        (4204, DATE '2024-02-04', 'No attendance', 0, 0, 7, 'Bravo AO', 1, 'Alpha Region', 3, 'Area One', 4, 'Territory Four', 5, 'Sector Five', 0, 0, 0, [], [], [])
     `);
 
     const page = await getPaxPage(42, undefined, {
@@ -591,10 +629,10 @@ describe("migrated service functions on the pinned native release fixture", () =
         (70,'Fixture',1,'Alpha Region',NULL,'active',NULL,[],[],[],[],NULL,NULL),
         (71,'Sleeper',1,'Alpha Region',NULL,'active',NULL,[],[],[],[],NULL,NULL);
       INSERT INTO pv_events VALUES
-        (7002, DATE '2026-01-02', 'Attended', 1, 0, NULL, NULL, 1, 'Alpha Region', 3, 'Area One', 5, 'Sector Five', 1, 0, 0, [], [],
+        (7002, DATE '2026-01-02', 'Attended', 1, 0, NULL, NULL, 1, 'Alpha Region', 3, 'Area One', 4, 'Territory Four', 5, 'Sector Five', 1, 0, 0, [], [],
           [{user_id:70,f3_name:'Fixture',q_ind:1,fartsack:false,ghost:true,avatar_url:NULL},
            {user_id:10,f3_name:'Ace',q_ind:0,fartsack:false,ghost:false,avatar_url:NULL}]),
-        (7001, DATE '2026-01-01', 'Slept in', 1, 0, NULL, NULL, 1, 'Alpha Region', 3, 'Area One', 5, 'Sector Five', 1, 0, 0, [], [],
+        (7001, DATE '2026-01-01', 'Slept in', 1, 0, NULL, NULL, 1, 'Alpha Region', 3, 'Area One', 4, 'Territory Four', 5, 'Sector Five', 1, 0, 0, [], [],
           [{user_id:70,f3_name:'Fixture',q_ind:0,fartsack:true,ghost:false,avatar_url:NULL},
            {user_id:71,f3_name:'Sleeper',q_ind:0,fartsack:true,ghost:false,avatar_url:NULL}])
     `);
@@ -641,9 +679,9 @@ describe("migrated service functions on the pinned native release fixture", () =
   it("excludes NULL child ids from distinct counts but keeps their breakdown row", async () => {
     await native.run(`
       INSERT INTO pv_events VALUES
-        (8001, DATE '2026-01-01', 'No region', 2, 0, NULL, NULL, NULL, NULL, 77, 'Area 77', 99, 'Sector 99', 1, 0, 0, [], [],
+        (8001, DATE '2026-01-01', 'No region', 2, 0, NULL, NULL, NULL, NULL, 77, 'Area 77', NULL, NULL, 99, 'Sector 99', 1, 0, 0, [], [],
           [{user_id:10,f3_name:'Ace',q_ind:1,fartsack:false,ghost:false,avatar_url:NULL}]),
-        (8002, DATE '2026-01-02', 'No area', 4, 1, NULL, NULL, NULL, NULL, NULL, NULL, 99, 'Sector 99', 1, 0, 0, [], [],
+        (8002, DATE '2026-01-02', 'No area', 4, 1, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, 99, 'Sector 99', 1, 0, 0, [], [],
           [{user_id:10,f3_name:'Ace',q_ind:0,fartsack:false,ghost:false,avatar_url:NULL},
            {user_id:11,f3_name:'Boo',q_ind:0,fartsack:true,ghost:false,avatar_url:NULL}])
     `);
@@ -750,7 +788,7 @@ describe("migrated service functions on the pinned native release fixture", () =
         (99,'Cross Region Visitor',2,'Other Region',NULL,'active',NULL,[],[],[],[],NULL,NULL);
       INSERT INTO pv_events VALUES
         (50, DATE '2024-01-06', 'Visitor Event', 2, 0, 7, 'Bravo AO', 1, 'Alpha Region',
-         3, 'Area One', 5, 'Sector Five', 0, 0, 1, [], [],
+         3, 'Area One', 4, 'Territory Four', 5, 'Sector Five', 0, 0, 1, [], [],
          [{user_id:97,f3_name:'Cross Region Leader',q_ind:1,fartsack:false,ghost:false,avatar_url:NULL},
           {user_id:99,f3_name:'Cross Region Visitor',q_ind:1,fartsack:false,ghost:false,avatar_url:NULL},
           {user_id:98,f3_name:'Unprofiled Visitor',q_ind:1,fartsack:false,ghost:false,avatar_url:NULL}]);
@@ -814,7 +852,7 @@ describe("migrated service functions on the pinned native release fixture", () =
       await native.run(`
         INSERT INTO pv_events VALUES
           (${eventId}, DATE '${recentDate}', 'Fallback ${index}', 1, 0, 7, 'Bravo AO',
-           1, 'Alpha Region', 3, 'Area One', 5, 'Sector Five', 0, 0, 0, [], [],
+           1, 'Alpha Region', 3, 'Area One', 4, 'Territory Four', 5, 'Sector Five', 0, 0, 0, [], [],
            [{user_id:90,f3_name:'Null Lifetime',q_ind:${q},fartsack:false,ghost:false,avatar_url:NULL}${duplicateQ}]);
         INSERT INTO pv_attendance VALUES
           (CURRENT_TIMESTAMP,${200 + index},90,${eventId},${q},0,DATE '${recentDate}',7,1,[],[],[])
@@ -863,7 +901,7 @@ describe("migrated service functions on the pinned native release fixture", () =
       await native.run(`
         INSERT INTO pv_events VALUES (
           ${100 + i}, DATE '${recentDate}', 'Career ${i}', 1, 0, 7, 'Bravo AO',
-          1, 'Alpha Region', 3, 'Area One', 5, 'Sector Five', 0, 0, 0, [], [],
+          1, 'Alpha Region', 3, 'Area One', 4, 'Territory Four', 5, 'Sector Five', 0, 0, 0, [], [],
           [{user_id:10,f3_name:'Ace',q_ind:${qValues[i % qValues.length]},fartsack:false,ghost:false,avatar_url:NULL}, {user_id:NULL,f3_name:NULL,q_ind:2,fartsack:false,ghost:false,avatar_url:NULL}${extraAttendance}]
         )
       `);
@@ -876,7 +914,7 @@ describe("migrated service functions on the pinned native release fixture", () =
     await native.run(`
       INSERT INTO pv_events VALUES (
         200, DATE '2022-01-01', 'Nationwide', 1, 0, NULL, NULL, 9, 'Other Region',
-        NULL, NULL, NULL, NULL, 0, 0, 0, [], [],
+        NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, 0, [], [],
         [{user_id:10,f3_name:'Ace',q_ind:1,fartsack:false,ghost:false,avatar_url:NULL},
          {user_id:10,f3_name:'Ace',q_ind:1,fartsack:false,ghost:false,avatar_url:NULL},
          {user_id:10,f3_name:'Ace',q_ind:1,fartsack:true,ghost:false,avatar_url:NULL},
@@ -886,14 +924,14 @@ describe("migrated service functions on the pinned native release fixture", () =
     await native.run(`
       INSERT INTO pv_events VALUES
         (201, DATE '2024-01-04', 'Filtered foreign region', 1, 0, NULL, NULL, 9, 'Other Region',
-         NULL, NULL, NULL, NULL, 0, 0, 0, [], [],
+         NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, 0, [], [],
          [{user_id:10,f3_name:'Ace',q_ind:2,fartsack:false,ghost:false,avatar_url:NULL},
           {user_id:10,f3_name:'Ace',q_ind:0,fartsack:false,ghost:false,avatar_url:NULL},
           {user_id:10,f3_name:'Ace',q_ind:NULL,fartsack:NULL,ghost:false,avatar_url:NULL},
           {user_id:10,f3_name:'Ace',q_ind:-1,fartsack:false,ghost:false,avatar_url:NULL},
           {user_id:10,f3_name:'Ace',q_ind:2,fartsack:true,ghost:false,avatar_url:NULL}]),
         (202, NULL, 'Null date', 1, 0, NULL, NULL, 9, 'Other Region',
-         NULL, NULL, NULL, NULL, 0, 0, 0, [], [],
+         NULL, NULL, NULL, NULL, NULL, NULL, 0, 0, 0, [], [],
          [{user_id:10,f3_name:'Ace',q_ind:-1,fartsack:NULL,ghost:false,avatar_url:NULL}])
     `);
 
