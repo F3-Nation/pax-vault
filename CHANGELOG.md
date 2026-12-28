@@ -10,6 +10,25 @@ signing up), **fartsack** (signed up but didn't show).
 
 ---
 
+## December 2026 — Territories
+
+**Added**
+
+- **Territory pages** — totals for a Territory and a breakdown of every Area in
+  it. Sector pages now list their Territories too.
+- **Search finds Sectors, Territories, and Areas**, not just Regions, AOs, and
+  PAX.
+
+**Improved**
+
+- **Search results show where each AO, Region, Area, and Territory sits** in
+  the Nation, so same-named sites are easy to tell apart.
+- **Breadcrumbs show the full path** — Nation → Sector → Territory → Area →
+  Region → AO — and skip levels that don't apply. PAX pages keep just the home
+  region link under the name.
+
+---
+
 ## September 2026 — The 8 Box
 
 **Added**

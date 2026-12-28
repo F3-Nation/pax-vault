@@ -12,6 +12,8 @@ import { PageHeader } from "@/components/pageHeader";
 import { AOPageWrapper } from "@/components/ao/PageWrapper";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { buildBreadcrumb } from "@/lib/breadcrumb";
+import { orgCrumbs, parentLink } from "@/lib/hierarchy";
+import { loadAncestors } from "@/lib/bq/hierarchy";
 import { getSessionUser, requireAuth } from "@/lib/auth/server";
 import { parseFilterParams } from "@/lib/filters";
 import { EntityDataUnavailable } from "@/components/EntityDataUnavailable";
@@ -71,19 +73,20 @@ export default async function AODetailPage({
     return <EntityDataUnavailable entity="AO" />;
   }
 
+  // `region_id` is the AO's raw parent id, which may be an org above Region.
+  const ancestors = await loadAncestors(
+    "ao",
+    [aoData.info?.region_id],
+    user.email,
+  );
+
   return (
     <main className="flex min-h-screen flex-col items-center justify-start pt-10 pb-10">
       <div className="grid grid-cols-1 gap-6 w-full max-w-6xl pb-6 px-4">
         {/* Breadcrumb */}
         <Breadcrumb
           items={buildBreadcrumb({
-            parent:
-              aoData.info?.region_id && aoData.info?.region_name
-                ? {
-                    label: aoData.info.region_name,
-                    href: `/stats/region/${aoData.info.region_id}`,
-                  }
-                : null,
+            ancestors: orgCrumbs(ancestors),
             current: aoData.info?.ao_name ?? "AO",
           })}
         />
@@ -92,8 +95,7 @@ export default async function AODetailPage({
         <PageHeader
           image={aoData.info?.logo_url ?? undefined}
           name={aoData.info?.ao_name}
-          link={`/stats/region/${aoData.info?.region_id ?? undefined}`}
-          linkName={aoData.info?.region_name ?? undefined}
+          {...parentLink(ancestors)}
         />
         <AOPageWrapper
           ao_id={Number(aoId)}

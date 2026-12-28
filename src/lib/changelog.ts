@@ -23,6 +23,26 @@ export interface ChangelogRelease {
 
 export const CHANGELOG: ChangelogRelease[] = [
   {
+    period: "December 2026",
+    title: "Territories",
+    sections: [
+      {
+        tag: "Added",
+        items: [
+          "Territory pages — totals for a Territory and a breakdown of every Area in it. Sector pages now list their Territories too.",
+          "Search now finds Sectors, Territories, and Areas, not just Regions, AOs, and PAX.",
+        ],
+      },
+      {
+        tag: "Improved",
+        items: [
+          "Search results show where each AO, Region, Area, and Territory sits in the Nation, so same-named sites are easy to tell apart.",
+          "Breadcrumbs show the full path — Nation → Sector → Territory → Area → Region → AO — and skip levels that don't apply. PAX pages keep just the home region link under the name.",
+        ],
+      },
+    ],
+  },
+  {
     period: "September 2026",
     title: "The 8 Box",
     sections: [

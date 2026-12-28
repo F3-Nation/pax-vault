@@ -21,15 +21,20 @@ export function Breadcrumb({ items }: Props) {
   const router = useRouter();
 
   return (
-    <div className="flex items-center justify-between w-full">
+    <div className="flex items-start justify-between gap-4 w-full">
       <button
         onClick={() => router.back()}
-        className="flex items-center gap-1 text-sm text-foreground/60 hover:text-foreground transition-colors"
+        className="flex shrink-0 items-center gap-1 text-sm text-foreground/60 hover:text-foreground transition-colors"
       >
         ← Back
       </button>
 
-      <HeroBreadcrumbs className="text-sm">
+      {/* HeroUI collapses the middle at 8 items by default; an event page has 8. */}
+      <HeroBreadcrumbs
+        maxItems={items.length + 1}
+        className="min-w-0 text-sm"
+        classNames={{ list: "flex-wrap justify-end" }}
+      >
         {items.map((item, i) => (
           <BreadcrumbItem
             key={i}

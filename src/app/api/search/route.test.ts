@@ -1,7 +1,12 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
 vi.mock("@/lib/auth/server", () => ({ getSessionUser: vi.fn() }));
-vi.mock("@/lib/bq/search", () => ({ searchAll: vi.fn() }));
+vi.mock("@/lib/bq/search", async () => ({
+  EMPTY_SEARCH: (
+    await vi.importActual<typeof import("@/lib/bq/search")>("@/lib/bq/search")
+  ).EMPTY_SEARCH,
+  searchAll: vi.fn(),
+}));
 
 import { GET } from "./route";
 import { getSessionUser } from "@/lib/auth/server";
@@ -29,7 +34,14 @@ describe("GET /api/search", () => {
     mockUser.mockResolvedValue({ email: "u@x.com" });
     const res = await GET(req("http://localhost/api/search?q=a"));
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({ regions: [], aos: [], pax: [] });
+    expect(await res.json()).toEqual({
+      sectors: [],
+      territories: [],
+      areas: [],
+      regions: [],
+      aos: [],
+      pax: [],
+    });
     expect(mockSearch).not.toHaveBeenCalled();
   });
 

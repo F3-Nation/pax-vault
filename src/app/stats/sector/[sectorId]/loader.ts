@@ -11,6 +11,7 @@ import {
   SectorInfo,
   SectorSummary,
   SectorAreaBreakdown,
+  SectorTerritoryBreakdown,
   ChartData,
 } from "@/lib/types";
 import { DuckDbDependencyError } from "@/lib/duckdb/errors";
@@ -37,6 +38,8 @@ export async function loadSectorData(
         const mergedSafe: SectorData = {
           info: mergedPlain.info as SectorInfo,
           summary: mergedPlain.summary as SectorSummary,
+          territoryBreakdown: (mergedPlain.territoryBreakdown ??
+            []) as SectorTerritoryBreakdown[],
           areaBreakdown: (mergedPlain.areaBreakdown ??
             []) as SectorAreaBreakdown[],
           charts: (mergedPlain.charts ?? []) as ChartData[],

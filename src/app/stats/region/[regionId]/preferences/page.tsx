@@ -17,6 +17,8 @@ import Link from "next/link";
 import { Card, CardBody, CardHeader } from "@heroui/card";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { buildBreadcrumb } from "@/lib/breadcrumb";
+import { orgCrumbs } from "@/lib/hierarchy";
+import { loadAncestors } from "@/lib/bq/hierarchy";
 import { PageHeader } from "@/components/pageHeader";
 import { PreferencesForm } from "@/components/region/PreferencesForm";
 import { getSessionUser, requireAuth } from "@/lib/auth/server";
@@ -92,11 +94,18 @@ export default async function RegionPreferencesPage({ params }: PageProps) {
     ? await getRegionPreferences(regionId, user.email)
     : null;
 
+  const ancestors = await loadAncestors(
+    "region",
+    [regionInfo.area_id],
+    user.email,
+  );
+
   return (
     <main className="flex min-h-screen flex-col items-center justify-start pt-10 pb-10">
       <div className="grid grid-cols-1 gap-6 w-full max-w-3xl pb-6 px-4">
         <Breadcrumb
           items={buildBreadcrumb({
+            ancestors: orgCrumbs(ancestors),
             parent: {
               label: regionName ? `F3 ${regionName}` : "Region",
               href: `/stats/region/${regionId}`,

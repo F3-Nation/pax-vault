@@ -86,7 +86,7 @@ const FEATURES: ReadonlyArray<{
   {
     eyebrow: "Search",
     title: "Find anyone, fast",
-    body: "One command-palette search across PAX, AOs, and Regions. Duplicate names are disambiguated by home region.",
+    body: "One command-palette search across PAX, AOs, Regions, Areas, Territories, and Sectors — each result shows where it sits in the Nation.",
     preview: <SearchPreview />,
   },
   {

@@ -16,6 +16,8 @@ import { Card, CardHeader, CardBody } from "@heroui/card";
 import { getSessionUser, requireAuth } from "@/lib/auth/server";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { buildBreadcrumb } from "@/lib/breadcrumb";
+import { orgCrumbs, parentLink } from "@/lib/hierarchy";
+import { loadAncestors } from "@/lib/bq/hierarchy";
 import { DuckDbDependencyError } from "@/lib/duckdb/errors";
 import { DuckDbUnavailable } from "@/components/DuckDbUnavailable";
 
@@ -63,19 +65,19 @@ export default async function AreaDetailPage({ params }: PageProps) {
     );
   }
 
+  const ancestors = await loadAncestors(
+    "area",
+    [areaData.info.territory_id, areaData.info.sector_id],
+    user.email,
+  );
+
   return (
     <main className="flex min-h-screen flex-col items-center justify-start pt-10 pb-10">
       <div className="grid grid-cols-1 gap-6 w-full max-w-6xl pb-6 px-4">
         {/* Breadcrumb */}
         <Breadcrumb
           items={buildBreadcrumb({
-            parent:
-              areaData.info.sector_id && areaData.info.sector_name
-                ? {
-                    label: areaData.info.sector_name,
-                    href: `/stats/sector/${areaData.info.sector_id}`,
-                  }
-                : null,
+            ancestors: orgCrumbs(ancestors),
             current: areaData.info.area_name,
           })}
         />
@@ -84,12 +86,7 @@ export default async function AreaDetailPage({ params }: PageProps) {
         <PageHeader
           image={areaData.info.logo_url ?? undefined}
           name={`F3 ${areaData.info.area_name}`}
-          link={
-            areaData.info.sector_id
-              ? `/stats/sector/${areaData.info.sector_id}`
-              : undefined
-          }
-          linkName={areaData.info.sector_name ?? undefined}
+          {...parentLink(ancestors)}
         />
 
         {/* WIP disclaimer */}

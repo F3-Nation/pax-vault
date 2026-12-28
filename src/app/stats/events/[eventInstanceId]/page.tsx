@@ -18,6 +18,8 @@ import { cleanEventName } from "@/lib/utils";
 import { parseRegionPreferences } from "@/lib/preferences";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { buildBreadcrumb } from "@/lib/breadcrumb";
+import { orgCrumbs } from "@/lib/hierarchy";
+import { loadAncestors } from "@/lib/bq/hierarchy";
 import { CopyLinkButton } from "@/components/CopyLinkButton";
 import {
   EventDetailsHeader,
@@ -54,22 +56,24 @@ export default async function EventDetailPage({ params }: PageProps) {
   }
 
   const path = `/stats/events/${event.event_instance_id}`;
-  const parent =
+  // An event without an AO belongs to its region, which is then the last crumb.
+  const ancestors = await loadAncestors(
+    "ao",
+    [event.region_org_id, event.area_org_id],
+    user.email,
+  );
+  const ao =
     event.ao_org_id && event.ao_name
       ? { label: event.ao_name, href: `/stats/ao/${event.ao_org_id}` }
-      : event.region_org_id
-        ? {
-            label: event.region_name ?? "Region",
-            href: `/stats/region/${event.region_org_id}`,
-          }
-        : null;
+      : null;
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-start pt-10 pb-10">
       <div className="grid grid-cols-1 gap-6 w-full max-w-6xl pb-6 px-4">
         <Breadcrumb
           items={buildBreadcrumb({
-            parent,
+            ancestors: orgCrumbs(ancestors),
+            parent: ao,
             current: cleanEventName(event.event_name),
           })}
         />

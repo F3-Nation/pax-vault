@@ -3,7 +3,7 @@
 /**
  * SectorSummaryCard
  *
- * Displays high-level aggregate statistics for a Sector
+ * Displays high-level aggregate statistics for a Sector or Territory
  * (workouts, areas, AOs, PAX counts, Q counts, etc.).
  */
 
@@ -17,13 +17,17 @@ import { HelpHint } from "@/components/HelpHint";
 
 type SectorSummaryCardProps = {
   summary: SectorSummary;
+  entity?: "Sector" | "Territory";
 };
 
-export function SectorSummaryCard({ summary }: SectorSummaryCardProps) {
+export function SectorSummaryCard({
+  summary,
+  entity = "Sector",
+}: SectorSummaryCardProps) {
   return (
     <Card className="bg-background/60 dark:bg-default-100/50" shadow="md">
       <CardHeader className="flex justify-between items-center px-6 lg:min-h-16">
-        <div className="font-semibold text-xl">Sector Summary</div>
+        <div className="font-semibold text-xl">{entity} Summary</div>
       </CardHeader>
       <Divider />
       <CardBody className="px-6">
@@ -42,7 +46,9 @@ export function SectorSummaryCard({ summary }: SectorSummaryCardProps) {
         <div className="flex justify-between py-1 pb-2 border-b light:border-black/10 dark:border-white/10">
           <span className="text-primary flex items-center">
             Active PAX:
-            <HelpHint content="Number of active PAX in the sector over last 30 days" />
+            <HelpHint
+              content={`Number of active PAX in the ${entity.toLowerCase()} over last 30 days`}
+            />
           </span>
           <span>{renderStat(summary.active_pax, undefined, "PAX")}</span>
         </div>

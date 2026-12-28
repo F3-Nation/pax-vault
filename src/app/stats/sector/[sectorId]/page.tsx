@@ -10,7 +10,10 @@
 import { loadSectorData } from "./loader";
 import { PageHeader } from "@/components/pageHeader";
 import { SectorSummaryCard } from "@/components/sector/SummaryCard";
-import { AreaBreakdownCard } from "@/components/sector/AreaBreakdownCard";
+import {
+  AreaBreakdownCard,
+  TerritoryBreakdownCard,
+} from "@/components/sector/OrgBreakdownCard";
 import { SectorChartsCard } from "@/components/sector/ChartsCard";
 import { Card, CardHeader, CardBody } from "@heroui/card";
 import { getSessionUser, requireAuth } from "@/lib/auth/server";
@@ -89,6 +92,15 @@ export default async function SectorDetailPage({ params }: PageProps) {
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 w-full max-w-6xl">
           <SectorSummaryCard summary={sectorData.summary!} />
         </div>
+
+        {/* Territory breakdown — absent for sectors that only have areas */}
+        {!!sectorData.territoryBreakdown?.length && (
+          <div className="grid grid-cols-1 gap-6 w-full max-w-6xl">
+            <TerritoryBreakdownCard
+              territories={sectorData.territoryBreakdown}
+            />
+          </div>
+        )}
 
         {/* Area breakdown */}
         <div className="grid grid-cols-1 gap-6 w-full max-w-6xl">

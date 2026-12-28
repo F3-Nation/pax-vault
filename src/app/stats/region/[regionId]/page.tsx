@@ -12,6 +12,8 @@ import { PageHeader } from "@/components/pageHeader";
 import { RegionalPageWrapper } from "@/components/region/PageWrapper";
 import { Breadcrumb } from "@/components/breadcrumb";
 import { buildBreadcrumb } from "@/lib/breadcrumb";
+import { orgCrumbs, parentLink } from "@/lib/hierarchy";
+import { loadAncestors } from "@/lib/bq/hierarchy";
 import { getSessionUser, requireAuth } from "@/lib/auth/server";
 import { getRegionPermissionForSession } from "@/lib/auth/permissions";
 import { parseFilterParams } from "@/lib/filters";
@@ -124,19 +126,20 @@ export default async function RegionDetailPage({
     return <EntityDataUnavailable entity="Region" />;
   }
 
+  // `area_id` is the region's raw parent id, which may be a Territory.
+  const ancestors = await loadAncestors(
+    "region",
+    [regionData.info?.area_id],
+    user.email,
+  );
+
   return (
     <main className="flex min-h-screen flex-col items-center justify-start pt-10 pb-10">
       <div className="grid grid-cols-1 gap-6 w-full max-w-6xl pb-6 px-4">
         {/* Breadcrumb */}
         <Breadcrumb
           items={buildBreadcrumb({
-            parent:
-              regionData.info?.area_id && regionData.info?.area_name
-                ? {
-                    label: regionData.info.area_name,
-                    href: `/stats/area/${regionData.info.area_id}`,
-                  }
-                : null,
+            ancestors: orgCrumbs(ancestors),
             current: regionData.info?.region_name ?? "Region",
           })}
         />
@@ -145,12 +148,7 @@ export default async function RegionDetailPage({
         <PageHeader
           image={regionData.info?.logo_url ?? undefined}
           name={`F3 ${regionData.info?.region_name}`}
-          link={
-            regionData.info?.area_id
-              ? `/stats/area/${regionData.info.area_id}`
-              : undefined
-          }
-          linkName={regionData.info?.area_name ?? undefined}
+          {...parentLink(ancestors)}
           action={
             canEditPreferences ? (
               <PreferencesButton regionId={Number(regionId)} />

@@ -6,36 +6,93 @@ import { Modal, ModalContent, ModalBody } from "@heroui/modal";
 import { Input } from "@heroui/input";
 import { Avatar } from "@heroui/avatar";
 import { Spinner } from "@heroui/spinner";
-import { PAXInfo, RegionInfo, AOInfo } from "@/lib/types";
+import { orgHref } from "@/lib/hierarchy";
+import type { OrgSearchHit, SearchAllResult } from "@/lib/bq/search";
 
 type SearchModalProps = {
   isOpen: boolean;
   onOpenChange: () => void;
 };
 
-type SearchResult =
-  | { kind: "pax"; item: PAXInfo }
-  | { kind: "region"; item: RegionInfo }
-  | { kind: "ao"; item: AOInfo };
+type GroupKey = keyof SearchAllResult;
 
-type SearchPayload = {
-  regions: RegionInfo[];
-  aos: AOInfo[];
-  pax: PAXInfo[];
+/** One rendered row; every group is flattened to this shape. */
+type SearchResult = {
+  key: string;
+  href: string;
+  name: string;
+  /** Second line: the orgs above it, or a PAX's home region. */
+  detail: string;
+  image: string | null;
+  isActive: boolean;
 };
 
-function routeForResult(result: SearchResult): string {
-  switch (result.kind) {
-    case "pax":
-      return `/stats/pax/${result.item.user_id}`;
-    case "region":
-      return `/stats/region/${result.item.region_id}`;
-    case "ao":
-      return `/stats/ao/${result.item.ao_id}`;
-  }
+const EMPTY_RESULTS: SearchAllResult = {
+  sectors: [],
+  territories: [],
+  areas: [],
+  regions: [],
+  aos: [],
+  pax: [],
+};
+
+/** Display order, top of the hierarchy first. */
+const GROUPS: ReadonlyArray<{ key: GroupKey; title: string }> = [
+  { key: "sectors", title: "Sectors" },
+  { key: "territories", title: "Territories" },
+  { key: "areas", title: "Areas" },
+  { key: "regions", title: "Regions" },
+  { key: "aos", title: "AOs" },
+  { key: "pax", title: "PAX" },
+];
+
+const sectionId = (key: GroupKey) => `search-section-${key}`;
+const formatTrail = (trail: string[]) => trail.join(" › ");
+
+function orgResult(org: OrgSearchHit): SearchResult {
+  return {
+    key: `${org.level}-${org.id}`,
+    href: orgHref(org),
+    name: org.name,
+    detail: formatTrail(org.trail),
+    image: org.logo_url,
+    isActive: org.is_active,
+  };
 }
 
-async function fetchSearchResults(url: string): Promise<SearchPayload> {
+function toResults(data: SearchAllResult): Record<GroupKey, SearchResult[]> {
+  return {
+    sectors: data.sectors.map(orgResult),
+    territories: data.territories.map(orgResult),
+    areas: data.areas.map(orgResult),
+    regions: data.regions.map((region) => ({
+      key: `region-${region.region_id}`,
+      href: orgHref({ level: "region", id: region.region_id }),
+      name: region.region_name,
+      detail: formatTrail(region.trail),
+      image: region.logo_url,
+      isActive: region.is_active,
+    })),
+    aos: data.aos.map((ao) => ({
+      key: `ao-${ao.ao_id}`,
+      href: orgHref({ level: "ao", id: ao.ao_id }),
+      name: ao.ao_name,
+      detail: formatTrail(ao.trail),
+      image: ao.logo_url,
+      isActive: ao.is_active,
+    })),
+    pax: data.pax.map((pax) => ({
+      key: `pax-${pax.user_id}`,
+      href: `/stats/pax/${pax.user_id}`,
+      name: pax.f3_name || "Unknown PAX",
+      detail: pax.home_region_name || "Unknown Region",
+      image: pax.avatar_url,
+      isActive: true,
+    })),
+  };
+}
+
+async function fetchSearchResults(url: string): Promise<SearchAllResult> {
   const res = await fetch(url, {
     method: "GET",
     headers: { Accept: "application/json" },
@@ -46,14 +103,8 @@ async function fetchSearchResults(url: string): Promise<SearchPayload> {
       (body as { error?: string }).error || `Request failed: ${res.status}`,
     );
   }
-  return res.json() as Promise<SearchPayload>;
+  return res.json() as Promise<SearchAllResult>;
 }
-
-const SECTION_IDS = {
-  regions: "search-section-regions",
-  aos: "search-section-aos",
-  pax: "search-section-pax",
-} as const;
 
 export default function SearchModal({
   isOpen,
@@ -62,38 +113,30 @@ export default function SearchModal({
   const router = useRouter();
   const [query, setQuery] = useState("");
   const [includeInactive, setIncludeInactive] = useState(false);
-  const [paxResults, setPaxResults] = useState<PAXInfo[]>([]);
-  const [regionResults, setRegionResults] = useState<RegionInfo[]>([]);
-  const [aoResults, setAoResults] = useState<AOInfo[]>([]);
+  const [data, setData] = useState<SearchAllResult>(EMPTY_RESULTS);
   const [loading, setLoading] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
   const [focusedIndex, setFocusedIndex] = useState(-1);
   const inputRef = useRef<HTMLInputElement>(null);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
 
-  // Flatten all results into a single ordered list for keyboard nav.
-  // Order: Regions → AOs → PAX
-  const allResults = useMemo<SearchResult[]>(() => {
-    const items: SearchResult[] = [];
-    for (const r of regionResults) items.push({ kind: "region", item: r });
-    for (const a of aoResults) items.push({ kind: "ao", item: a });
-    for (const p of paxResults) items.push({ kind: "pax", item: p });
-    return items;
-  }, [regionResults, aoResults, paxResults]);
+  // Non-empty groups in display order, each knowing where its first row sits in
+  // the flat list used for keyboard nav.
+  const { sections, allResults } = useMemo(() => {
+    const results = toResults(data);
+    const allResults: SearchResult[] = [];
+    const sections = GROUPS.filter(({ key }) => results[key].length > 0).map(
+      ({ key, title }) => {
+        const offset = allResults.length;
+        allResults.push(...results[key]);
+        return { id: sectionId(key), title, offset, items: results[key] };
+      },
+    );
+    return { sections, allResults };
+  }, [data]);
 
   const hasQuery = query.trim().length >= 2;
   const hasResults = allResults.length > 0;
-
-  // Which jump-to links to show (only sections that have results).
-  const jumpLinks = useMemo(() => {
-    const links: { label: string; id: string }[] = [];
-    if (regionResults.length > 0)
-      links.push({ label: "Regions", id: SECTION_IDS.regions });
-    if (aoResults.length > 0) links.push({ label: "AOs", id: SECTION_IDS.aos });
-    if (paxResults.length > 0)
-      links.push({ label: "PAX", id: SECTION_IDS.pax });
-    return links;
-  }, [regionResults.length, aoResults.length, paxResults.length]);
 
   const scrollToSection = useCallback((sectionId: string) => {
     const container = scrollContainerRef.current;
@@ -107,9 +150,7 @@ export default function SearchModal({
     if (!isOpen) {
       setQuery("");
       setIncludeInactive(false);
-      setPaxResults([]);
-      setRegionResults([]);
-      setAoResults([]);
+      setData(EMPTY_RESULTS);
       setSearchError(null);
       setFocusedIndex(-1);
     }
@@ -119,9 +160,7 @@ export default function SearchModal({
   useEffect(() => {
     const q = query.trim();
     if (q.length < 2) {
-      setPaxResults([]);
-      setRegionResults([]);
-      setAoResults([]);
+      setData(EMPTY_RESULTS);
       setLoading(false);
       setSearchError(null);
       setFocusedIndex(-1);
@@ -138,12 +177,8 @@ export default function SearchModal({
 
     const t = setTimeout(() => {
       fetchSearchResults(`/api/search?q=${encoded}${inactiveParam}`)
-        .then((data) => {
-          if (!cancelled) {
-            setRegionResults(data.regions);
-            setAoResults(data.aos);
-            setPaxResults(data.pax);
-          }
+        .then((results) => {
+          if (!cancelled) setData(results);
         })
         .catch((err: unknown) => {
           if (!cancelled)
@@ -164,7 +199,7 @@ export default function SearchModal({
 
   const navigate = useCallback(
     (result: SearchResult) => {
-      router.push(routeForResult(result));
+      router.push(result.href);
       onOpenChange();
     },
     [router, onOpenChange],
@@ -211,7 +246,7 @@ export default function SearchModal({
                 autoFocus
                 value={query}
                 onValueChange={setQuery}
-                placeholder="Search for PAX, Regions, AOs..."
+                placeholder="Search PAX, AOs, Regions, Areas..."
                 variant="bordered"
                 size="lg"
                 isClearable
@@ -244,19 +279,19 @@ export default function SearchModal({
             </div>
 
             {/* Jump-to-section bar — only when multiple sections have results */}
-            {jumpLinks.length > 1 && (
+            {sections.length > 1 && (
               <div className="flex items-center gap-1 px-4 pb-2 text-xs text-default-400">
                 <span className="mr-1">Jump to:</span>
-                {jumpLinks.map((link, i) => (
+                {sections.map((link, i) => (
                   <span key={link.id} className="flex items-center gap-1">
                     <button
                       type="button"
                       className="text-primary hover:underline cursor-pointer"
                       onClick={() => scrollToSection(link.id)}
                     >
-                      {link.label}
+                      {link.title}
                     </button>
-                    {i < jumpLinks.length - 1 && (
+                    {i < sections.length - 1 && (
                       <span className="text-default-300">·</span>
                     )}
                   </span>
@@ -287,135 +322,36 @@ export default function SearchModal({
                 </div>
               )}
 
-              {/* Regions section */}
-              <ResultSection
-                id={SECTION_IDS.regions}
-                title="REGIONS"
-                loading={loading}
-                empty={hasQuery && !loading && regionResults.length === 0}
-              >
-                {regionResults.map((region) => {
-                  const idx = allResults.findIndex(
-                    (r) =>
-                      r.kind === "region" &&
-                      r.item.region_id === region.region_id,
-                  );
-                  return (
-                    <ResultItem
-                      key={region.region_id}
-                      isFocused={focusedIndex === idx}
-                      onMouseEnter={() => setFocusedIndex(idx)}
-                      onClick={() => navigate({ kind: "region", item: region })}
-                    >
-                      <Avatar
-                        alt={region.region_name}
-                        size="sm"
-                        src={region.logo_url ?? undefined}
-                        className={`flex-shrink-0 ${!region.is_active ? "opacity-50" : ""}`}
-                      />
-                      <div className="flex flex-col min-w-0">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span
-                            className={`text-sm font-medium truncate ${!region.is_active ? "text-default-400" : ""}`}
-                          >
-                            {region.region_name}
-                          </span>
-                          {!region.is_active && (
-                            <span className="flex-shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded bg-default-100 text-default-400 uppercase tracking-wide">
-                              Inactive
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    </ResultItem>
-                  );
-                })}
-              </ResultSection>
+              {hasQuery && loading && !hasResults && (
+                <div className="flex items-center gap-2 px-4 py-3 text-xs text-default-400">
+                  <Spinner size="sm" /> Searching...
+                </div>
+              )}
 
-              {/* AOs section */}
-              <ResultSection
-                id={SECTION_IDS.aos}
-                title="AOs"
-                loading={loading}
-                empty={hasQuery && !loading && aoResults.length === 0}
-                showDivider
-              >
-                {aoResults.map((ao) => {
-                  const idx = allResults.findIndex(
-                    (r) => r.kind === "ao" && r.item.ao_id === ao.ao_id,
-                  );
-                  return (
+              {sections.map((section, i) => (
+                <div
+                  key={section.id}
+                  id={section.id}
+                  className={
+                    i > 0 ? "border-t border-divider mt-1 pt-1" : "mt-2"
+                  }
+                >
+                  <div className="px-4 py-1 text-xs font-semibold tracking-widest text-default-400">
+                    {section.title === "AOs"
+                      ? section.title
+                      : section.title.toUpperCase()}
+                  </div>
+                  {section.items.map((result, j) => (
                     <ResultItem
-                      key={ao.ao_id}
-                      isFocused={focusedIndex === idx}
-                      onMouseEnter={() => setFocusedIndex(idx)}
-                      onClick={() => navigate({ kind: "ao", item: ao })}
-                    >
-                      <Avatar
-                        alt={ao.ao_name}
-                        size="sm"
-                        src={ao.logo_url ?? undefined}
-                        className={`flex-shrink-0 ${!ao.is_active ? "opacity-50" : ""}`}
-                      />
-                      <div className="flex flex-col min-w-0">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <span
-                            className={`text-sm font-medium truncate ${!ao.is_active ? "text-default-400" : ""}`}
-                          >
-                            {ao.ao_name}
-                          </span>
-                          {!ao.is_active && (
-                            <span className="flex-shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded bg-default-100 text-default-400 uppercase tracking-wide">
-                              Inactive
-                            </span>
-                          )}
-                        </div>
-                        <span className="text-xs text-default-400 truncate">
-                          {ao.region_name}
-                        </span>
-                      </div>
-                    </ResultItem>
-                  );
-                })}
-              </ResultSection>
-
-              {/* PAX section */}
-              <ResultSection
-                id={SECTION_IDS.pax}
-                title="PAX"
-                loading={loading}
-                empty={hasQuery && !loading && paxResults.length === 0}
-                showDivider
-              >
-                {paxResults.map((pax) => {
-                  const idx = allResults.findIndex(
-                    (r) => r.kind === "pax" && r.item.user_id === pax.user_id,
-                  );
-                  return (
-                    <ResultItem
-                      key={pax.user_id}
-                      isFocused={focusedIndex === idx}
-                      onMouseEnter={() => setFocusedIndex(idx)}
-                      onClick={() => navigate({ kind: "pax", item: pax })}
-                    >
-                      <Avatar
-                        alt={pax.f3_name}
-                        size="sm"
-                        src={pax.avatar_url ?? undefined}
-                        className="flex-shrink-0"
-                      />
-                      <div className="flex flex-col min-w-0">
-                        <span className="text-sm font-medium truncate">
-                          {pax.f3_name || "Unknown PAX"}
-                        </span>
-                        <span className="text-xs text-default-400 truncate">
-                          {pax.home_region_name || "Unknown Region"}
-                        </span>
-                      </div>
-                    </ResultItem>
-                  );
-                })}
-              </ResultSection>
+                      key={result.key}
+                      result={result}
+                      isFocused={focusedIndex === section.offset + j}
+                      onMouseEnter={() => setFocusedIndex(section.offset + j)}
+                      onClick={() => navigate(result)}
+                    />
+                  ))}
+                </div>
+              ))}
             </div>
 
             {/* Footer: keyboard hints */}
@@ -461,57 +397,18 @@ export default function SearchModal({
 
 // --- Sub-components ---
 
-function ResultSection({
-  id,
-  title,
-  loading,
-  empty,
-  showDivider = false,
-  children,
-}: {
-  id: string;
-  title: string;
-  loading: boolean;
-  empty: boolean;
-  showDivider?: boolean;
-  children: React.ReactNode;
-}) {
-  const hasChildren = Array.isArray(children)
-    ? children.length > 0
-    : !!children;
-
-  if (!loading && empty) return null;
-  if (!loading && !hasChildren) return null;
-
-  return (
-    <div
-      id={id}
-      className={showDivider ? "border-t border-divider mt-1 pt-1" : "mt-2"}
-    >
-      <div className="px-4 py-1 text-xs font-semibold tracking-widest text-default-400 uppercase">
-        {title}
-      </div>
-      {loading && !hasChildren && (
-        <div className="flex items-center gap-2 px-4 py-3 text-xs text-default-400">
-          <Spinner size="sm" /> Searching...
-        </div>
-      )}
-      {children}
-    </div>
-  );
-}
-
 function ResultItem({
+  result,
   isFocused,
   onMouseEnter,
   onClick,
-  children,
 }: {
+  result: SearchResult;
   isFocused: boolean;
   onMouseEnter: () => void;
   onClick: () => void;
-  children: React.ReactNode;
 }) {
+  const { name, detail, image, isActive } = result;
   return (
     <button
       type="button"
@@ -523,7 +420,28 @@ function ResultItem({
       onMouseEnter={onMouseEnter}
       onClick={onClick}
     >
-      {children}
+      <Avatar
+        alt={name}
+        size="sm"
+        src={image ?? undefined}
+        className={`flex-shrink-0 ${isActive ? "" : "opacity-50"}`}
+      />
+      <div className="flex flex-col min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <span
+            className={`text-sm font-medium truncate ${isActive ? "" : "text-default-400"}`}
+          >
+            {name}
+          </span>
+          {!isActive && (
+            <span className="flex-shrink-0 text-[10px] font-medium px-1.5 py-0.5 rounded bg-default-100 text-default-400 uppercase tracking-wide">
+              Inactive
+            </span>
+          )}
+        </div>
+        {/* Wraps rather than truncates: the nearest parent is at the end. */}
+        {detail && <span className="text-xs text-default-400">{detail}</span>}
+      </div>
     </button>
   );
 }

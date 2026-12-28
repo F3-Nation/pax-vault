@@ -35,7 +35,7 @@ export function chartUnit(start?: string, end?: string): ChartUnit {
 
 /** Columns every aggregate needs; deliberately excludes the wide text fields. */
 const FILTERED_COLUMNS =
-  "event_id, event_date, pax_count, fng_count, ao_org_id, ao_name, region_org_id, region_name, area_org_id, area_name, attendance";
+  "event_id, event_date, pax_count, fng_count, ao_org_id, ao_name, region_org_id, region_name, area_org_id, area_name, territory_org_id, territory_name, attendance";
 
 /** Extra columns only the displayed event list needs. */
 const DISPLAY_COLUMNS =
@@ -82,7 +82,7 @@ export function eventBaseCtes(
     ),
     att AS MATERIALIZED (
       SELECT f.event_id, f.event_date, f.ao_org_id, f.region_org_id,
-             f.area_org_id, a.user_id, a.f3_name, a.avatar_url, a.q_ind,
+             f.area_org_id, f.territory_org_id, a.user_id, a.f3_name, a.avatar_url, a.q_ind,
              a.fartsack, a.ghost
         FROM filtered f, UNNEST(f.attendance) AS u(a)
        WHERE a.user_id IS NOT NULL
@@ -93,6 +93,7 @@ export function eventBaseCtes(
              any_value(ao_org_id) AS ao_org_id,
              any_value(region_org_id) AS region_org_id,
              any_value(area_org_id) AS area_org_id,
+             any_value(territory_org_id) AS territory_org_id,
              any_value(f3_name) AS f3_name,
              any_value(avatar_url) AS avatar_url,
              COALESCE(bool_or(q_ind = 1), FALSE) AS is_q
@@ -235,6 +236,8 @@ export interface RollupRow {
   fartsack_kings: PaxLeader[] | null;
   ghost_kings: PaxLeader[] | null;
   breakdown: RollupBreakdownRow[] | null;
+  /** Only selected when a territory breakdown was requested. */
+  territory_breakdown?: RollupBreakdownRow[] | null;
   charts: ChartData[] | null;
 }
 
@@ -250,39 +253,28 @@ export interface RollupBreakdownRow {
   pax_count_average: number;
 }
 
-/**
- * One-row page query for the area and sector pages: summary totals, kings,
- * charts, and a breakdown by the child org (`region` for an area, `area` for
- * a sector).
- */
-export function rollupPageSql(
-  where: string,
-  unit: ChartUnit,
-  child: "region" | "area",
-): string {
+type RollupChild = "region" | "area" | "territory";
+
+/** Per-child-org totals as `<child>_events` and `<child>_attendance` CTEs. */
+function breakdownCtes(child: RollupChild): string {
   const id = `${child}_org_id`;
-  const name = `${child}_name`;
   return `
-    WITH ${eventBaseCtes(where)},
-    ${kingsCtes()},
-    ${totalsCtes()},
-    ${chartCtes(unit)},
-    child_events AS (
+    ${child}_events AS (
       SELECT ${id} AS id,
-             COALESCE(any_value(${name}), '') AS name,
+             COALESCE(any_value(${child}_name), '') AS name,
              count(*) AS event_count,
              count(DISTINCT ao_org_id) AS ao_count,
              COALESCE(sum(COALESCE(fng_count, 0)), 0) AS fng_count,
              sum(COALESCE(pax_count, 0))::DOUBLE / count(*) AS pax_count_average
         FROM filtered GROUP BY 1
     ),
-    child_attendance AS (
+    ${child}_attendance AS (
       SELECT ${id} AS id, ${attendanceAggregates()} FROM present GROUP BY 1
-    )
-    SELECT e.event_count, e.region_count, e.area_count, e.ao_count,
-           a.active_pax, a.unique_pax, a.unique_qs,
-           e.fng_count, e.pax_count_average,
-           ${KINGS_PROJECTION},
+    )`;
+}
+
+function breakdownProjection(child: RollupChild, alias: string): string {
+  return `
            (SELECT list({
               'id': ce.id, 'name': ce.name, 'event_count': ce.event_count,
               'ao_count': ce.ao_count,
@@ -292,9 +284,35 @@ export function rollupPageSql(
               'fng_count': ce.fng_count,
               'pax_count_average': ce.pax_count_average
             } ORDER BY ce.event_count DESC, ce.id)
-              FROM child_events ce
-              LEFT JOIN child_attendance ca ON ca.id IS NOT DISTINCT FROM ce.id
-           ) AS breakdown,
+              FROM ${child}_events ce
+              LEFT JOIN ${child}_attendance ca ON ca.id IS NOT DISTINCT FROM ce.id
+           ) AS ${alias}`;
+}
+
+/**
+ * One-row page query for the area, territory and sector pages: summary totals,
+ * kings, charts, and a breakdown by the child org (`region` for an area,
+ * `area` for a territory or sector). `withTerritories` adds a second breakdown
+ * by territory for the sector page.
+ */
+export function rollupPageSql(
+  where: string,
+  unit: ChartUnit,
+  child: "region" | "area",
+  withTerritories = false,
+): string {
+  return `
+    WITH ${eventBaseCtes(where)},
+    ${kingsCtes()},
+    ${totalsCtes()},
+    ${chartCtes(unit)},
+    ${breakdownCtes(child)}${withTerritories ? `,${breakdownCtes("territory")}` : ""}
+    SELECT e.event_count, e.region_count, e.area_count, e.ao_count,
+           a.active_pax, a.unique_pax, a.unique_qs,
+           e.fng_count, e.pax_count_average,
+           ${KINGS_PROJECTION},
+           ${breakdownProjection(child, "breakdown")},
+           ${withTerritories ? `${breakdownProjection("territory", "territory_breakdown")},` : ""}
            ${CHARTS_PROJECTION}
       FROM event_totals e CROSS JOIN attendance_totals a`;
 }
