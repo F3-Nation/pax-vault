@@ -24,13 +24,13 @@ const check = (overrides: Partial<RegionHealthRow>) =>
 describe("percentChange", () => {
   it("compares only like-for-like values", () => {
     expect(
-      percentChange({ value: 500, likeCurrent: 110, likePrior: 100 }),
+      percentChange({ total: 500, likeCurrent: 110, likePrior: 100 }),
     ).toBeCloseTo(10);
     expect(
-      percentChange({ value: 500, likeCurrent: 0, likePrior: 0 }),
+      percentChange({ total: 500, likeCurrent: 0, likePrior: 0 }),
     ).toBeNull();
     expect(
-      percentChange({ value: 500, likeCurrent: null, likePrior: null }),
+      percentChange({ total: 500, likeCurrent: null, likePrior: null }),
     ).toBeNull();
   });
 });

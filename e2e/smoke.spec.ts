@@ -137,11 +137,59 @@ test.describe("pax-vault smoke", () => {
     const [territory] = (await res.json()).territories;
     expect(territory.trail.length).toBeGreaterThan(0);
     await page.goto(`/stats/territory/${territory.id}`);
-    await expect(page.getByText("Territory Summary")).toBeVisible({
+    await expect(page.getByRole("region", { name: "Totals" })).toBeVisible({
       timeout: 15000,
     });
     await expect(
       page.getByRole("link", { name: territory.trail[0] }).first(),
     ).toHaveAttribute("href", /\/stats\/sector\/\d+/);
+  });
+
+  test("org pages drill down from the Nation and keep the period", async ({
+    page,
+    context,
+  }) => {
+    test.setTimeout(90_000);
+    await signIn(context);
+    await page.goto("/stats/nation");
+    const totals = page.getByRole("region", { name: "Totals" });
+    await expect(totals).toBeVisible({ timeout: 30000 });
+    for (const section of ["Trends", "Sectors", "Footprint", "Health"])
+      await expect(
+        page.getByRole("heading", { name: section, exact: true }),
+      ).toBeVisible();
+
+    // Switching the period updates the page and the URL.
+    await page.getByRole("link", { name: "90 days" }).click();
+    await expect(page).toHaveURL(/range=Last\+90\+Days/);
+
+    // Follow the first row of each table down: Sector, Territory, Area, Region.
+    for (const [table, level] of [
+      ["Sectors", "sector"],
+      ["Territories", "territory"],
+      ["Areas", "area"],
+      ["Regions", "region"],
+    ]) {
+      await page
+        .getByRole("region", { name: table, exact: true })
+        .getByRole("rowheader")
+        .getByRole("link")
+        .first()
+        .click();
+      await expect(page).toHaveURL(
+        new RegExp(`/stats/${level}/\\d+\\?range=Last\\+90\\+Days`),
+        { timeout: 30000 },
+      );
+      if (level !== "region")
+        await expect(totals).toBeVisible({ timeout: 30000 });
+    }
+  });
+
+  test("an unknown org is not found", async ({ page, context }) => {
+    await signIn(context);
+    await page.goto("/stats/area/999999999");
+    await expect(page.getByText(/not found|could not be found/i)).toBeVisible({
+      timeout: 15000,
+    });
   });
 });

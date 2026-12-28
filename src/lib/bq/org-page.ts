@@ -166,11 +166,11 @@ function periodCtes(
     )`;
 }
 
-/** `{value, likeCurrent, likePrior}` for an aggregate over `ev`/`present`. */
+/** `{total, likeCurrent, likePrior}` for an aggregate over `ev`/`present`. */
 function metricSql(aggregate: string, extra = ""): string {
   const filtered = (condition: string) =>
     `COALESCE(${aggregate} FILTER (WHERE ${condition}${extra}), 0)`;
-  return `{'value': ${filtered("cur")},
+  return `{'total': ${filtered("cur")},
            'likeCurrent': ${filtered("cur AND eligible")},
            'likePrior': ${filtered("NOT cur AND eligible")}}`;
 }
@@ -600,8 +600,8 @@ async function getOrgPageDataDuckDb(
 /* BigQuery fallback: totals and tables only                           */
 /* ------------------------------------------------------------------ */
 
-const plain = (value: number | null): Metric => ({
-  value,
+const plain = (total: number | null): Metric => ({
+  total,
   likeCurrent: null,
   likePrior: null,
 });

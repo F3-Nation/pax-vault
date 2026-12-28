@@ -24,11 +24,16 @@ export interface ChangelogRelease {
 export const CHANGELOG: ChangelogRelease[] = [
   {
     period: "December 2026",
-    title: "Territories",
+    title: "Territories and the Nation",
     sections: [
       {
         tag: "Added",
         items: [
+          "A real Nation page — totals and trends for everyone logging in F3 Nation Data, plus every Sector. Open it from the menu.",
+          "Fuller Sector, Territory, and Area pages — trends, fastest-growing regions, regions new to PAX Vault, new AOs, and when and how PAX work out.",
+          "Health section on those pages — regions whose posts have dropped or that have stopped logging, how many new PAX come back, and Kotter counts.",
+          "Quick time buttons on those pages: 30 days, 90 days, 6 months, year to date, 12 months, or all time. Percentages only compare regions that logged throughout both periods, so regions joining PAX Vault don't look like growth.",
+          "Last 30 Days and Last 12 Months date filters on Region, AO, and PAX pages.",
           "Territory pages — totals for a Territory and a breakdown of every Area in it. Sector pages now list their Territories too.",
           "Search now finds Sectors, Territories, and Areas, not just Regions, AOs, and PAX.",
         ],
@@ -38,6 +43,12 @@ export const CHANGELOG: ChangelogRelease[] = [
         items: [
           "Search results show where each AO, Region, Area, and Territory sits in the Nation, so same-named sites are easy to tell apart.",
           "Breadcrumbs show the full path — Nation → Sector → Territory → Area → Region → AO — and skip levels that don't apply. PAX pages keep just the home region link under the name.",
+        ],
+      },
+      {
+        tag: "Fixed",
+        items: [
+          "Typos no longer inflate average PAX. A workout entered with an impossible PAX count (over 500) now counts the PAX actually listed.",
         ],
       },
     ],

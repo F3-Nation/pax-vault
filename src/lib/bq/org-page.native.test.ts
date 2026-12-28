@@ -132,7 +132,7 @@ describe("getOrgPageData on DuckDB", () => {
     async (scope) => {
       for (const { range } of ORG_PERIODS) {
         const page = await getOrgPageData(scope, range);
-        expect(page.headline.workouts.value).toBeGreaterThan(0);
+        expect(page.headline.workouts.total).toBeGreaterThan(0);
         expect(page.trend!.points.length).toBeGreaterThan(0);
       }
     },
@@ -145,9 +145,9 @@ describe("getOrgPageData on DuckDB", () => {
         for (const { rows } of breakdowns) {
           const sum = (pick: (row: (typeof rows)[number]) => number) =>
             rows.reduce((total, row) => total + pick(row), 0);
-          expect(sum((r) => r.workouts)).toBe(headline.workouts.value);
-          expect(sum((r) => r.posts.value!)).toBe(headline.posts.value);
-          expect(sum((r) => r.fngs)).toBe(headline.fngs.value);
+          expect(sum((r) => r.workouts)).toBe(headline.workouts.total);
+          expect(sum((r) => r.posts.total!)).toBe(headline.posts.total);
+          expect(sum((r) => r.fngs)).toBe(headline.fngs.total);
         }
       }
   });
@@ -165,7 +165,7 @@ describe("getOrgPageData on DuckDB", () => {
     // The headline compares Steady, Quiet, Falling and Closed only.
     expect(page.comparedRegions).toBe(4);
     expect(page.headline.posts.likeCurrent).toBeLessThan(
-      page.headline.posts.value!,
+      page.headline.posts.total!,
     );
   });
 
@@ -173,7 +173,7 @@ describe("getOrgPageData on DuckDB", () => {
     const page = await getOrgPageData(AREA, "All History");
     // 110 workouts of 10, plus the typo counted from its two attendees.
     expect(rowNamed(page, "Steady").workouts).toBe(111);
-    expect(rowNamed(page, "Steady").posts.value).toBe(1102);
+    expect(rowNamed(page, "Steady").posts.total).toBe(1102);
     expect(page.trend!.points.at(-1)!.date < today).toBe(true);
     expect(rowNamed(page, "Steady").history).toBeNull();
   });
@@ -236,7 +236,7 @@ describe("getOrgPageData on DuckDB", () => {
     // Eight active regions; all but 99 logged. Closed region 8 is not counted.
     expect(nation.footprint!.coverage).toEqual({ logging: 7, total: 8 });
     expect(nation.footprint!.types).toEqual([
-      { name: "Bootcamp", workouts: nation.headline.workouts.value },
+      { name: "Bootcamp", workouts: nation.headline.workouts.total },
     ]);
     const area = await getOrgPageData(AREA, "Last 12 Months");
     expect(area.footprint!.coverage).toBeNull();
@@ -244,7 +244,7 @@ describe("getOrgPageData on DuckDB", () => {
 
   it("returns an empty page for an org with no workouts", async () => {
     const page = await getOrgPageData({ level: "area", id: 555 }, "YTD");
-    expect(page.headline.workouts.value).toBe(0);
+    expect(page.headline.workouts.total).toBe(0);
     expect(page.breakdowns[0].rows).toEqual([]);
     expect(page.health!.struggling).toEqual([]);
   });
@@ -265,8 +265,8 @@ describe("getOrgPageData on the BigQuery fallback", () => {
       },
     ]);
     const page = await getOrgPageData(TERRITORY, "Last 12 Months");
-    expect(page.headline.workouts.value).toBe(9);
-    expect(page.headline.posts.value).toBeNull();
+    expect(page.headline.workouts.total).toBe(9);
+    expect(page.headline.posts.total).toBeNull();
     expect(page.breakdowns[0].rows[0]).toMatchObject({ id: 10, workouts: 9 });
     expect(page.trend ?? page.celebrate ?? page.footprint).toBeNull();
     expect(page.health).toBeNull();

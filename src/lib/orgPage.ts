@@ -11,7 +11,8 @@ export type OrgScope =
 
 /** A number for the period, with like-for-like values to compare. */
 export interface Metric {
-  value: number | null;
+  /** Not named `value`: `normalizeDeep` unwraps objects that have that key. */
+  total: number | null;
   /** Both from regions that logged throughout the two periods. */
   likeCurrent: number | null;
   likePrior: number | null;
