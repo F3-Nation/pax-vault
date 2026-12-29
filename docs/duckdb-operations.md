@@ -183,11 +183,15 @@ The exact capability flags are `DUCKDB_SEARCH_ENABLED`,
 `DUCKDB_EVENTS_ENABLED`, `DUCKDB_STATS_PAX_ENABLED`,
 `DUCKDB_STATS_REGION_ENABLED`, `DUCKDB_STATS_AREA_ENABLED`,
 `DUCKDB_STATS_TERRITORY_ENABLED`, `DUCKDB_STATS_SECTOR_ENABLED`,
-`DUCKDB_STATS_AO_ENABLED`, and `DUCKDB_AUTH_ENABLED`. An unset
+`DUCKDB_STATS_NATION_ENABLED`, `DUCKDB_STATS_AO_ENABLED`, and `DUCKDB_AUTH_ENABLED`. An unset
 capability flag inherits `DUCKDB_ENABLED`; an explicit `true` or `false`
 overrides that default. `DUCKDB_ENABLED=false` is the global cutback and
 always wins, including over per-capability `true`. There is no enabled-path
 fallback: DuckDB errors are served as errors.
+
+The Nation page has no BigQuery query, so turning its flag off shows it as
+unavailable. On BigQuery, Sector, Territory and Area pages keep their totals and
+tables but hide posts, trends, celebrations, footprint and health.
 
 For auth allowlist, PAX identity, and region permission reads, DuckDB is used
 only when `DUCKDB_ENABLED=true` and `DUCKDB_AUTH_ENABLED` is unset or true;

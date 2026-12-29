@@ -728,6 +728,23 @@ describe("migrated service functions on the pinned native release fixture", () =
     expect(sector.areaBreakdown).toHaveLength(2);
   });
 
+  it("counts the attendance list when the entered PAX count is impossible", async () => {
+    await native.run(`
+      INSERT INTO pv_events VALUES
+        (8101, DATE '2024-01-06', 'Typo', 6865883, 0, 7, 'Bravo AO', 1, 'Alpha Region', 3, 'Area One', 4, 'Territory Four', 5, 'Sector Five', 1, 0, 0, [], [],
+          [{user_id:10,f3_name:'Ace',q_ind:1,fartsack:false,ghost:false,avatar_url:NULL},
+           {user_id:11,f3_name:'Boo',q_ind:0,fartsack:true,ghost:false,avatar_url:NULL}])
+    `);
+
+    // 1 + 2 + 3 as entered, plus the one PAX who attended the typo workout.
+    const area = await getAreaPage(3);
+    expect(area.summary?.pax_count_average).toBe(7 / 4);
+    const region = await getRegionPage(1, "fixture@example.com");
+    expect(region.summary?.pax_count_average).toBe(7 / 4);
+    // The list keeps the number as entered so a leader can spot and fix it.
+    expect(region.events?.[0]).toMatchObject({ pax_count: 6865883 });
+  });
+
   it("aggregates the AO page in one DuckDB query", async () => {
     const page = await getAoPage(7);
     expect(page.summary).toMatchObject({

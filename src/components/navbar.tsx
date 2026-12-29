@@ -216,6 +216,24 @@ function DownloadIcon(props: React.SVGProps<SVGSVGElement>) {
   );
 }
 
+function NationIcon(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      {...props}
+    >
+      <circle cx="12" cy="12" r="9" />
+      <path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+    </svg>
+  );
+}
+
 function RegionIcon(props: React.SVGProps<SVGSVGElement>) {
   return (
     <svg
@@ -342,6 +360,10 @@ export default function NavbarClient() {
   const homeRegionId = user?.homeRegionId ?? null;
   const ownPaxId = user?.paxId ?? null;
 
+  const handleNation = useCallback(() => {
+    router.push("/stats/nation");
+  }, [router]);
+
   const handleYourRegion = useCallback(() => {
     if (homeRegionId == null) return;
     router.push(`/stats/region/${homeRegionId}`);
@@ -433,6 +455,14 @@ export default function NavbarClient() {
         </Button>
       </DropdownTrigger>
       <DropdownMenu aria-label="Feature menu">
+        {isAuthed ? (
+          <DropdownItem key="nation" onPress={handleNation}>
+            <div className="flex items-center gap-2">
+              <NationIcon className="h-4 w-4" />
+              <span>Nation</span>
+            </div>
+          </DropdownItem>
+        ) : null}
         {isAuthed && homeRegionId != null ? (
           <DropdownItem key="your-region" onPress={handleYourRegion}>
             <div className="flex items-center gap-2">

@@ -6,14 +6,10 @@
  * the Node heap. Each builder composes the CTEs below over a single filtered
  * scan of `pv_events`.
  */
+import { utcToday } from "@/lib/dateRange";
 import type { ChartData, PaxLeader } from "@/lib/types";
 
 export type ChartUnit = "month" | "week" | "day";
-
-/** Today's UTC date as `YYYY-MM-DD`. */
-export function utcToday(): string {
-  return new Date().toISOString().slice(0, 10);
-}
 
 /**
  * A SQL DATE literal for today's UTC date. Inlined rather than bound so the
@@ -33,13 +29,23 @@ export function chartUnit(start?: string, end?: string): ChartUnit {
   return days > 365 ? "month" : days > 180 ? "week" : "day";
 }
 
-/** Columns every aggregate needs; deliberately excludes the wide text fields. */
-const FILTERED_COLUMNS =
-  "event_id, event_date, pax_count, fng_count, ao_org_id, ao_name, region_org_id, region_name, area_org_id, area_name, territory_org_id, territory_name, attendance";
+/**
+ * `pax_count` for totals. A few workouts carry a typo in the millions, while
+ * the largest real attendance list is about 200, so above 500 the list wins.
+ */
+export const COUNTED_PAX_SQL = `CASE WHEN pax_count > 500
+    THEN COALESCE(len(list_filter(attendance, a -> a.fartsack IS NOT TRUE)), 0)
+    ELSE pax_count END`;
 
-/** Extra columns only the displayed event list needs. */
+/** Columns every aggregate needs; deliberately excludes the wide text fields. */
+const FILTERED_COLUMNS = `event_id, event_date, ${COUNTED_PAX_SQL} AS pax_count, fng_count, ao_org_id, ao_name, region_org_id, region_name, area_org_id, area_name, territory_org_id, territory_name, attendance`;
+
+/**
+ * Extra columns only the displayed event list needs. The list shows the count
+ * as entered, so a typo stays visible to whoever can fix it.
+ */
 const DISPLAY_COLUMNS =
-  "event_name, first_f_ind, second_f_ind, third_f_ind, types, tags";
+  "pax_count AS entered_pax_count, event_name, first_f_ind, second_f_ind, third_f_ind, types, tags";
 
 /**
  * The newest events as shown on a page, from the same scan as the aggregates.
@@ -50,7 +56,7 @@ export function displayEventsProjection(limit = 100): string {
   (SELECT list({
      'event_instance_id': event_id,
      'event_date': strftime(event_date, '%Y-%m-%d'),
-     'event_name': event_name, 'pax_count': pax_count, 'fng_count': fng_count,
+     'event_name': event_name, 'pax_count': entered_pax_count, 'fng_count': fng_count,
      'ao_org_id': ao_org_id, 'ao_name': ao_name,
      'region_org_id': region_org_id, 'region_name': region_name,
      'first_f_ind': first_f_ind, 'second_f_ind': second_f_ind,

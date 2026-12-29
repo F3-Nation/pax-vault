@@ -25,8 +25,10 @@ type RangeKey =
   | "Last Week"
   | "This Month"
   | "Last Month"
+  | "Last 30 Days"
   | "Last 90 Days"
   | "Last 180 Days"
+  | "Last 12 Months"
   | "YTD"
   | "Prior Year"
   | "Custom";
@@ -433,8 +435,10 @@ export function Filter({ aos, regions, types, tags, filters }: FilterProps) {
                               "Last Week",
                               "This Month",
                               "Last Month",
+                              "Last 30 Days",
                               "Last 90 Days",
                               "Last 180 Days",
+                              "Last 12 Months",
                               "YTD",
                               "Prior Year",
                               "Custom",

@@ -13,8 +13,8 @@ import {
   PaxAOBreakdown,
   PaxAOWeeklyActivity,
 } from "@/lib/types";
+import { buildRangeDates, utcToday } from "@/lib/dateRange";
 import { StatsFilters, toFiniteNumbers } from "@/lib/filters";
-import { utcToday } from "./duckdb-stats";
 import {
   ACTIVITY_MAX_WEEKS,
   ACTIVITY_WEEKS,
@@ -143,72 +143,6 @@ function buildEventsWhereSql(
   return whereClauses.length
     ? `WHERE ${whereClauses.join("\n      AND ")}`
     : "";
-}
-
-/**
- * Convert a named range (e.g., "This Week") into UTC `YYYY-MM-DD` start/end strings.
- *
- * Weeks are normalized to start on Monday.
- */
-function buildRangeDates(range: string | undefined): {
-  startDate?: string;
-  endDate?: string;
-} {
-  const now = new Date();
-  const todayUTC = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()),
-  );
-  // Normalize to week starting Monday
-  const dayOfWeek = todayUTC.getUTCDay(); // 0 = Sunday, 1 = Monday
-  const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-  const mondayThisWeek = new Date(
-    todayUTC.getTime() + mondayOffset * 24 * 60 * 60 * 1000,
-  );
-
-  let start: Date | undefined;
-  let end: Date | undefined;
-
-  switch (range) {
-    case "YTD":
-      start = new Date(Date.UTC(todayUTC.getUTCFullYear(), 0, 1));
-      break;
-    case "This Week":
-      start = mondayThisWeek;
-      break;
-    case "Last Week":
-      start = new Date(mondayThisWeek.getTime() - 7 * 24 * 60 * 60 * 1000);
-      end = new Date(mondayThisWeek.getTime() - 1 * 24 * 60 * 60 * 1000);
-      break;
-    case "This Month":
-      start = new Date(
-        Date.UTC(todayUTC.getUTCFullYear(), todayUTC.getUTCMonth(), 1),
-      );
-      break;
-    case "Last Month":
-      start = new Date(
-        Date.UTC(todayUTC.getUTCFullYear(), todayUTC.getUTCMonth() - 1, 1),
-      );
-      end = new Date(
-        Date.UTC(todayUTC.getUTCFullYear(), todayUTC.getUTCMonth(), 0),
-      );
-      break;
-    case "Last 90 Days":
-      start = new Date(todayUTC.getTime() - 90 * 24 * 60 * 60 * 1000);
-      break;
-    case "Last 180 Days":
-      start = new Date(todayUTC.getTime() - 180 * 24 * 60 * 60 * 1000);
-      break;
-    case "Prior Year":
-      start = new Date(Date.UTC(todayUTC.getUTCFullYear() - 1, 0, 1));
-      end = new Date(Date.UTC(todayUTC.getUTCFullYear() - 1, 11, 31));
-      break;
-    default:
-      break;
-  }
-
-  const startDate = start?.toISOString().split("T")[0];
-  const endDate = end?.toISOString().split("T")[0];
-  return { startDate, endDate };
 }
 
 /**

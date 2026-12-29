@@ -26,7 +26,9 @@ export type DuckDbQueryOperation =
   | "region_pax"
   | "region_career_attendance"
   | "region_leader_lifetime"
-  | "region_leader_career";
+  | "region_leader_career"
+  | "org_period"
+  | "org_health";
 
 export type DuckDbCapability =
   | "search"
@@ -36,6 +38,7 @@ export type DuckDbCapability =
   | "stats_area"
   | "stats_territory"
   | "stats_sector"
+  | "stats_nation"
   | "stats_ao"
   | "auth_allowlist"
   | "auth_identity"
@@ -49,6 +52,7 @@ const capabilityFlags: Record<DuckDbCapability, string> = {
   stats_area: "DUCKDB_STATS_AREA_ENABLED",
   stats_territory: "DUCKDB_STATS_TERRITORY_ENABLED",
   stats_sector: "DUCKDB_STATS_SECTOR_ENABLED",
+  stats_nation: "DUCKDB_STATS_NATION_ENABLED",
   stats_ao: "DUCKDB_STATS_AO_ENABLED",
   auth_allowlist: "DUCKDB_AUTH_ENABLED",
   auth_identity: "DUCKDB_AUTH_ENABLED",
