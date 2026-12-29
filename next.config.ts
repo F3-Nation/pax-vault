@@ -6,6 +6,13 @@ const nextConfig = {
   // let Node resolve the exact package at runtime; it must never enter a
   // browser or Edge bundle.
   serverExternalPackages: ["@duckdb/node-api", "@duckdb/node-bindings"],
+  experimental: {
+    // Keep the stats data cache (src/lib/cache.ts) in Next's bounded in-memory
+    // LRU only. Next never deletes the files it writes to .next/cache/fetch-cache,
+    // and on Cloud Run those files count against the container's memory: about
+    // 220 MiB/day in production, since each DuckDB release starts new cache keys.
+    isrFlushToDisk: false,
+  },
   images: {
     remotePatterns: [
       {
