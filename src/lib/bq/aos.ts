@@ -54,7 +54,7 @@ const executeDuckDbEvents = async <T>(sql: string, params?: DuckDbParams) => {
   );
 };
 
-function duckAoFilter(aoId: number, opts?: StatsFilters) {
+export function duckAoFilter(aoId: number, opts?: StatsFilters) {
   const clauses = ["ao_org_id = ?"],
     params: unknown[] = [aoId];
   const range = buildRangeDates(opts?.range),

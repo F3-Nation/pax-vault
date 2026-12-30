@@ -951,26 +951,16 @@ async function getPaxPageDataLegacy(
 
 /** DuckDB-owned PAX read path.  Keep the identity lookup above deliberately
  * untouched: it is an authorization-adjacent BigQuery lookup. */
-async function getPaxPageDataDuckDb(
-  paxId: number,
-  opts?: StatsFilters,
-): Promise<Awaited<ReturnType<typeof getPageData>>> {
-  const adapter = new DuckDbQueryAdapter(getDuckDbRuntime());
-  const infoRows = await adapter.execute<
-    PAXInfo & { start_date_override?: string }
-  >(
-    `SELECT user_id, f3_name, home_region_id, home_region_name, avatar_url,
-            status, start_date_override, aos, regions, types, tags
-       FROM pv_pax WHERE user_id = ? LIMIT 1`,
-    [paxId],
-  );
+/** The page filters as conditions on `pv_events`, without the PAX itself. */
+export function duckPaxFilter(opts?: StatsFilters): {
+  clauses: string[];
+  params: unknown[];
+} {
   const dates = buildRangeDates(opts?.range);
   const start = opts?.startDate ?? dates.startDate;
   const end = opts?.endDate ?? dates.endDate;
-  const clauses = [
-    "list_contains(list_transform(attendance, a -> a.user_id), ?)",
-  ];
-  const params: unknown[] = [paxId];
+  const clauses: string[] = [];
+  const params: unknown[] = [];
   if (start) {
     clauses.push("event_date >= CAST(? AS DATE)");
     params.push(start);
@@ -1033,6 +1023,28 @@ async function getPaxPageDataDuckDb(
         : `(${parts.join(" OR ")})`,
     );
   }
+  return { clauses, params };
+}
+
+async function getPaxPageDataDuckDb(
+  paxId: number,
+  opts?: StatsFilters,
+): Promise<Awaited<ReturnType<typeof getPageData>>> {
+  const adapter = new DuckDbQueryAdapter(getDuckDbRuntime());
+  const infoRows = await adapter.execute<
+    PAXInfo & { start_date_override?: string }
+  >(
+    `SELECT user_id, f3_name, home_region_id, home_region_name, avatar_url,
+            status, start_date_override, aos, regions, types, tags
+       FROM pv_pax WHERE user_id = ? LIMIT 1`,
+    [paxId],
+  );
+  const filter = duckPaxFilter(opts);
+  const clauses = [
+    "list_contains(list_transform(attendance, a -> a.user_id), ?)",
+    ...filter.clauses,
+  ];
+  const params: unknown[] = [paxId, ...filter.params];
   if (!Number.isSafeInteger(paxId)) throw new Error("Invalid PAX id");
   const activityWindow = buildActivityWindow(opts);
   // `self` lambdas inline the (validated integer) PAX id; every other value

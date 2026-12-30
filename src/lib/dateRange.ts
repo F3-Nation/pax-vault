@@ -39,6 +39,15 @@ function addYears(date: string, years: number): string {
     .slice(0, 10);
 }
 
+/** The same day in another month, or that month's last day if it is shorter. */
+function addMonths(date: string, months: number): string {
+  const [year, month, day] = date.split("-").map(Number);
+  const lastDay = new Date(Date.UTC(year, month + months, 0)).getUTCDate();
+  return utcToday(
+    new Date(Date.UTC(year, month - 1 + months, Math.min(day, lastDay))),
+  );
+}
+
 /** Convert a named range into start/end dates. Unknown names are unbounded. */
 export function buildRangeDates(
   range: string | undefined,
@@ -152,4 +161,80 @@ export function orgPeriodSpans(
 export function periodQuery(period: OrgPeriod, target: "org" | "detail") {
   const omit: OrgPeriod = target === "org" ? DEFAULT_ORG_PERIOD : "All History";
   return period === omit ? "" : `?${new URLSearchParams({ range: period })}`;
+}
+
+/* ------------------------------------------------------------------ */
+/* Date filters on the Region, AO and PAX pages                        */
+/* ------------------------------------------------------------------ */
+
+/** The dates a page's filters cover, and the dates to compare them with. */
+export interface FilterWindow {
+  /** Null when the filters have no start: everything up to `end`. */
+  start: string | null;
+  end: string;
+  /** Null without a start, or while a short range is still filling up. */
+  prior: DateSpan | null;
+}
+
+/**
+ * Workouts are often logged a day or more late, so a range that runs up to
+ * today and is shorter than this always looks like a drop.
+ */
+const MIN_OPEN_RANGE_DAYS = 14;
+
+function isDate(value: string): boolean {
+  return (
+    /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    !Number.isNaN(Date.parse(value)) &&
+    addDays(value, 0) === value
+  );
+}
+
+/** The period to compare with a named range. */
+function priorSpan(range: string | undefined, { start, end }: DateSpan) {
+  switch (range) {
+    case "This Week":
+    case "Last Week":
+      return { start: addDays(start, -7), end: addDays(end, -7) };
+    case "This Month":
+      return { start: addMonths(start, -1), end: addMonths(end, -1) };
+    case "Last Month":
+      return { start: addMonths(start, -1), end: addDays(start, -1) };
+    case "YTD":
+    case "Prior Year":
+      return { start: addYears(start, -1), end: addYears(end, -1) };
+    case "Last 12 Months":
+      return { start: addYears(start, -1), end: addDays(start, -1) };
+    default:
+      return {
+        start: addDays(start, -spanDays({ start, end })),
+        end: addDays(start, -1),
+      };
+  }
+}
+
+/**
+ * Resolve date filters the way the page queries do: an explicit date wins over
+ * the named range. Returns null when the dates are malformed or cover nothing,
+ * so the result is always safe to write into SQL.
+ */
+export function filterWindow(
+  { range, startDate, endDate }: DateRange & { range?: string },
+  today: string = utcToday(),
+): FilterWindow | null {
+  const named = buildRangeDates(range, today);
+  const start = startDate || named.startDate || null;
+  const until = endDate || named.endDate || today;
+  if ((start && !isDate(start)) || !isDate(until)) return null;
+  const end = until < today ? until : today;
+  if (!start) return { start, end, prior: null };
+  if (start > end) return null;
+  if (end === today && spanDays({ start, end }) < MIN_OPEN_RANGE_DAYS)
+    return { start, end, prior: null };
+  const custom = Boolean(startDate || endDate);
+  return {
+    start,
+    end,
+    prior: priorSpan(custom ? undefined : range, { start, end }),
+  };
 }
