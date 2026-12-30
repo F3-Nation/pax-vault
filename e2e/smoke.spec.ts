@@ -185,6 +185,42 @@ test.describe("pax-vault smoke", () => {
     }
   });
 
+  test("trends on region, AO and PAX pages follow the date filter", async ({
+    page,
+    context,
+  }) => {
+    test.skip(!SAMPLE_REGION, "SAMPLE_REGION not set in .env.local");
+    test.setTimeout(90_000);
+    await signIn(context);
+    await page.goto(`/stats/region/${SAMPLE_REGION}`);
+    const trends = page.getByRole("region", { name: "Trends", exact: true });
+    await expect(trends).toBeVisible({ timeout: 30000 });
+    await trends.getByRole("link", { name: "Show the last 12 months" }).click();
+    await expect(page).toHaveURL(/range=Last\+12\+Months/);
+    await expect(trends).toContainText("for the last 12 months", {
+      timeout: 30000,
+    });
+
+    // The other tiles switch the chart.
+    const fngs = trends.getByRole("button", { name: /^FNGs/ });
+    await fngs.click();
+    await expect(fngs).toHaveAttribute("aria-pressed", "true");
+
+    // AO and PAX links keep the filter, and those pages have trends too.
+    for (const level of ["ao", "pax"]) {
+      await page.locator(`main a[href^="/stats/${level}/"]`).first().click();
+      await expect(page).toHaveURL(
+        new RegExp(
+          `/stats/${level}/\\d+\\?range=Last(\\+|%20)12(\\+|%20)Months`,
+        ),
+        { timeout: 30000 },
+      );
+      await expect(trends).toContainText("for the last 12 months", {
+        timeout: 30000,
+      });
+    }
+  });
+
   test("an unknown org is not found", async ({ page, context }) => {
     await signIn(context);
     await page.goto("/stats/area/999999999");

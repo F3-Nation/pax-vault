@@ -20,6 +20,9 @@ import {
 } from "@/lib/types";
 import { Filter } from "../pageFilter";
 import { useMemo } from "react";
+import type { DetailTrends } from "@/lib/detailTrends";
+import { DetailTrendsSection } from "../trends/DetailTrends";
+import { AoHighlights } from "../trends/AoHighlights";
 import { SummaryCard } from "./SummaryCard";
 import { ActivityMatrixCard } from "./ActivityMatrixCard";
 import { AOBreakdownCard } from "./AOBreakdownCard";
@@ -27,6 +30,8 @@ import { EventsCard } from "../events";
 
 type PAXPageWrapperProps = {
   pax_id: number;
+  /** Null when DuckDB is off; the trend sections are then left out. */
+  trends: DetailTrends | null;
   pax_info: PAXInfo | null;
   pax_summary: PaxSummary | null;
   pax_ao_breakdown: PaxAOBreakdown[] | null;
@@ -94,6 +99,7 @@ function buildEventsFiltersQuery(
 
 export function PAXPageWrapper({
   pax_id,
+  trends,
   pax_info,
   pax_summary,
   pax_ao_breakdown,
@@ -136,6 +142,20 @@ export function PAXPageWrapper({
           filters={eventsFiltersQuery}
         />
       </div>
+      {trends && (
+        <>
+          <DetailTrendsSection
+            level="pax"
+            trends={trends}
+            filters={eventsFiltersQuery}
+          />
+          <AoHighlights
+            level="pax"
+            trends={trends}
+            filters={eventsFiltersQuery}
+          />
+        </>
+      )}
       {/* Event list */}
       <div className="grid grid-cols-1 gap-6 w-full max-w-6xl">
         <EventsCard

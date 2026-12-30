@@ -69,7 +69,8 @@ export interface TrendPoint {
   prior: TrendValues | null;
 }
 
-export type TrendUnit = "day" | "week" | "month";
+/** `fourWeeks` suits one PAX, whose weekly counts are too small to read. */
+export type TrendUnit = "day" | "week" | "fourWeeks" | "month";
 
 export interface OrgTrend {
   unit: TrendUnit;

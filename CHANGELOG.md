@@ -24,6 +24,14 @@ signing up), **fartsack** (signed up but didn't show).
   date, 12 months, or all time. Percentages only compare regions that logged
   throughout both periods, so regions joining PAX Vault don't look like growth.
 - **Last 30 Days and Last 12 Months** date filters on Region, AO, and PAX pages.
+- **Trends on Region, AO, and PAX pages** — a chart, and how the totals compare
+  with the period before. They follow the page's filters, so set a date range
+  to see changes.
+- **Growing and new AOs** on Region pages, and the AOs a PAX posted at for the
+  first time on PAX pages.
+- **Health on Region and AO pages** — AOs whose posts have dropped or that have
+  stopped logging, how much the busiest Qs carry, and how many new PAX come
+  back.
 - **Territory pages** — totals for a Territory and a breakdown of every Area in
   it. Sector pages now list their Territories too.
 - **Search finds Sectors, Territories, and Areas**, not just Regions, AOs, and
@@ -36,6 +44,8 @@ signing up), **fartsack** (signed up but didn't show).
 - **Breadcrumbs show the full path** — Nation → Sector → Territory → Area →
   Region → AO — and skip levels that don't apply. PAX pages keep just the home
   region link under the name.
+
+- **The AO Breakdown on Region pages shows posts**, and how they changed.
 
 **Fixed**
 

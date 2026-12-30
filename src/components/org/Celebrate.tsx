@@ -8,7 +8,7 @@ import { Change } from "./Change";
 import { comparisonLabel, periodLabel } from "./labels";
 import { Section } from "./Section";
 
-function List({
+export function List({
   title,
   note,
   children,
@@ -26,7 +26,7 @@ function List({
   );
 }
 
-function Item({
+export function Item({
   href,
   name,
   detail,

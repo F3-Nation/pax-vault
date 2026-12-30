@@ -28,7 +28,9 @@ export type DuckDbQueryOperation =
   | "region_leader_lifetime"
   | "region_leader_career"
   | "org_period"
-  | "org_health";
+  | "org_health"
+  | "detail_trends"
+  | "detail_health";
 
 export type DuckDbCapability =
   | "search"

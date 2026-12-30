@@ -93,7 +93,10 @@ function scopeSql(scope: OrgScope): string {
     : `${scope.level}_org_id = ${Number(scope.id)}`;
 }
 
-function between({ start, end }: DateSpan, column = "event_date"): string {
+export function between(
+  { start, end }: DateSpan,
+  column = "event_date",
+): string {
   return `${column} BETWEEN DATE '${start}' AND DATE '${end}'`;
 }
 
@@ -102,7 +105,7 @@ function between({ start, end }: DateSpan, column = "event_date"): string {
  * around its start, and in at least three quarters of its weeks. Only these
  * are compared, so a region joining PAX Vault never reads as growth.
  */
-function loggedThroughout(prior: DateSpan): string {
+export function loggedThroughout(prior: DateSpan): string {
   const after = Math.min(30, Math.floor(spanDays(prior) / 4));
   const start = between({
     start: addDays(prior.start, -30),

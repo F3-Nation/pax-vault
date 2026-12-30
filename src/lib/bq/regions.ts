@@ -74,7 +74,7 @@ const executeDuckDbEvents = async <T>(
   );
 };
 
-function duckEventFilter(regionId: number | null, opts?: StatsFilters) {
+export function duckEventFilter(regionId: number | null, opts?: StatsFilters) {
   const clauses: string[] = [];
   const params: unknown[] = [];
   if (regionId !== null) {

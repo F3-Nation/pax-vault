@@ -102,3 +102,13 @@ BigQuery returns `{value: N}` wrappers and `bigint` values. The loaders normaliz
 - **`pax_count` can be a typo** (one workout claims 6,865,883). DuckDB totals use the attendance list when it is over 500 (`COUNTED_PAX_SQL`).
 - **Some workouts are dated in the future**, up to the year 3034. These pages ignore them.
 - **Never name a result field `value`.** `normalizeDeep` unwraps any object with that key, because BigQuery wraps dates that way.
+
+## Trends on Region, AO and PAX pages
+
+`src/lib/bq/detail-trends.ts` adds one DuckDB query per page, plus a health query on Region and AO pages. DuckDB only: with it off, or if a query fails, the sections are left out and the rest of the page still loads. Rules and thresholds live in `src/lib/detailTrends.ts`.
+
+- **They follow the page's filters.** `filterWindow` (`src/lib/dateRange.ts`) resolves the dates and the period to compare with. All time has nothing to compare with. Neither does a range shorter than 14 days that runs up to today, because workouts are logged late.
+- **Changes need a full earlier period.** The region must have logged throughout it, and the AO or PAX must already have been there when it began.
+- **Health uses the filtered dates from 90 days up**, otherwise the 12 months up to the same end date.
+- **"Gone quiet" is only for AOs that met most weeks.** Many AOs (CSAUPs, downrange, pop-ups) meet now and then.
+- **Older imports can have no FNGs at all**, so a change from 0 is not shown for a region or AO.

@@ -18,6 +18,9 @@ import {
   AOInfo,
 } from "@/lib/types";
 import type { RegionPreferences } from "@/lib/preferences";
+import type { DetailTrends } from "@/lib/detailTrends";
+import { DetailTrendsSection } from "../trends/DetailTrends";
+import { DetailHealthSection } from "../trends/DetailHealth";
 import { SummaryCard } from "./SummaryCard";
 import { LeadersCard } from "../leaders";
 import { UpcomingEventsCard } from "../upcomingEvents";
@@ -27,6 +30,8 @@ import { useMemo } from "react";
 
 type AOPageWrapperProps = {
   ao_id: number;
+  /** Null when DuckDB is off; the trend sections are then left out. */
+  trends: DetailTrends | null;
   ao_info: AOInfo | null;
   ao_summary: AOSummary | null;
   ao_leaders: Leaders[] | null;
@@ -85,6 +90,7 @@ function buildEventsFiltersQuery(
 
 export function AOPageWrapper({
   ao_id,
+  trends,
   ao_info,
   ao_summary,
   ao_leaders,
@@ -129,7 +135,20 @@ export function AOPageWrapper({
           filters={eventsFiltersQuery}
         />
       </div>
-      {/* Kotters + upcoming events */}
+      {trends && (
+        <DetailTrendsSection
+          level="ao"
+          trends={trends}
+          filters={eventsFiltersQuery}
+        />
+      )}
+      {trends?.health && (
+        <DetailHealthSection
+          health={trends.health}
+          filters={eventsFiltersQuery}
+        />
+      )}
+      {/* Upcoming events */}
       <div className="grid grid-cols-1 gap-6 w-full max-w-6xl">
         <UpcomingEventsCard
           events={ao_upcoming || []}
