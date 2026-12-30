@@ -8,6 +8,7 @@
  */
 
 import { loadPaxData } from "./loader";
+import { loadDetailTrends } from "@/app/stats/detail-loader";
 import { PageHeader } from "@/components/pageHeader";
 import { PAXPageWrapper } from "@/components/pax/PageWrapper";
 import { Breadcrumb } from "@/components/breadcrumb";
@@ -68,8 +69,16 @@ export default async function PaxDetailPage({
   const tagMode = searchParamsResolved?.tagMode;
   const persist = searchParamsResolved?.persist;
   let paxData;
+  let trends;
   try {
-    paxData = await loadPaxData(Number(paxId), user.email, { ...filters });
+    [paxData, trends] = await Promise.all([
+      loadPaxData(Number(paxId), user.email, { ...filters }),
+      loadDetailTrends(
+        { level: "pax", id: Number(paxId) },
+        filters,
+        user.email,
+      ),
+    ]);
   } catch (error) {
     if (error instanceof DuckDbDependencyError) return <DuckDbUnavailable />;
     throw error;
@@ -113,6 +122,7 @@ export default async function PaxDetailPage({
         />
         <PAXPageWrapper
           pax_id={Number(paxId)}
+          trends={trends}
           pax_info={paxData.info}
           pax_summary={paxData.summary}
           pax_events={paxData.events || []}

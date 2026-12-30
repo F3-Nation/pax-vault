@@ -8,6 +8,7 @@
  */
 
 import { loadAOData } from "./loader";
+import { loadDetailTrends } from "@/app/stats/detail-loader";
 import { PageHeader } from "@/components/pageHeader";
 import { AOPageWrapper } from "@/components/ao/PageWrapper";
 import { Breadcrumb } from "@/components/breadcrumb";
@@ -61,8 +62,12 @@ export default async function AODetailPage({
   const tagMode = searchParamsResolved?.tagMode;
   const persist = searchParamsResolved?.persist;
   let aoData;
+  let trends;
   try {
-    aoData = await loadAOData(Number(aoId), user.email, { ...filters });
+    [aoData, trends] = await Promise.all([
+      loadAOData(Number(aoId), user.email, { ...filters }),
+      loadDetailTrends({ level: "ao", id: Number(aoId) }, filters, user.email),
+    ]);
   } catch (error) {
     if (error instanceof DuckDbDependencyError) return <DuckDbUnavailable />;
     throw error;
@@ -99,6 +104,7 @@ export default async function AODetailPage({
         />
         <AOPageWrapper
           ao_id={Number(aoId)}
+          trends={trends}
           ao_info={aoData.info}
           ao_summary={aoData.summary}
           ao_leaders={aoData.leaders}

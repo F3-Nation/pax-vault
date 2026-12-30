@@ -21,16 +21,15 @@ action**. Nothing here is a pressing code defect.
 - **#20 — tighten the server/client seam.** Move static dashboard cards to
   Server Components, pushing `"use client"` to interactive leaves. Real
   bundle-size win, but a large refactor — do when next reworking the dashboard.
+- **Remove the old Region chart.** `src/components/region/ChartsCard.tsx` was
+  never shown and the Trends section replaces it. The component, the
+  `region_charts` prop and the chart part of the region query can go.
 - **#21 — file-naming consistency.** PascalCase components / camelCase utils.
   Low value, churn-y; opportunistic only. (`nation/` needs no loader — it's a
   static page.)
 
 ## Blocked on a product decision
 
-- **Region chart (#2 / #18 trend deltas).** The Region page's chart is still
-  hidden. The Nation, Sector, Territory and Area pages now have a readable trend
-  chart with deltas (`src/components/org/Trends.tsx`) that it could reuse.
-  Awaiting a go/no-go.
 - **#19 — warmer empty/celebration copy.** Subjective; pair on it if wanted.
 
 ## Operator actions (not code — see [ops-runbook.md](ops-runbook.md))

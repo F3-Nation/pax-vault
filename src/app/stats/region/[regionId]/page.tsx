@@ -8,6 +8,7 @@
  */
 
 import { loadRegionData } from "./loader";
+import { loadDetailTrends } from "@/app/stats/detail-loader";
 import { PageHeader } from "@/components/pageHeader";
 import { RegionalPageWrapper } from "@/components/region/PageWrapper";
 import { Breadcrumb } from "@/components/breadcrumb";
@@ -87,10 +88,16 @@ export default async function RegionDetailPage({
   const tagMode = searchParamsResolved?.tagMode;
   const persist = searchParamsResolved?.persist;
   let regionData;
+  let trends;
   try {
-    regionData = await loadRegionData(Number(regionId), user.email, {
-      ...filters,
-    });
+    [regionData, trends] = await Promise.all([
+      loadRegionData(Number(regionId), user.email, { ...filters }),
+      loadDetailTrends(
+        { level: "region", id: Number(regionId) },
+        filters,
+        user.email,
+      ),
+    ]);
   } catch (error) {
     if (error instanceof DuckDbDependencyError) return <DuckDbUnavailable />;
     throw error;
@@ -157,6 +164,7 @@ export default async function RegionDetailPage({
         />
         <RegionalPageWrapper
           region_id={Number(regionId)}
+          trends={trends}
           region_info={regionData.info!}
           region_summary={regionData.summary}
           region_leaders={regionData.leaders}

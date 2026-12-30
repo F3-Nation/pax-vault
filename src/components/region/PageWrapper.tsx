@@ -22,6 +22,10 @@ import {
   RegionAOBreakdown,
 } from "@/lib/types";
 import type { RegionPreferences } from "@/lib/preferences";
+import type { DetailTrends } from "@/lib/detailTrends";
+import { DetailTrendsSection } from "../trends/DetailTrends";
+import { AoHighlights } from "../trends/AoHighlights";
+import { DetailHealthSection } from "../trends/DetailHealth";
 import { SummaryCard } from "./SummaryCard";
 import { LeadersCard } from "../leaders";
 import { KotterCard } from "./KotterCard";
@@ -34,6 +38,8 @@ import { AOBreakdownCard } from "./AOBreakdownCard";
 
 type RegionalPageWrapperProps = {
   region_id: number;
+  /** Null when DuckDB is off; the trend sections are then left out. */
+  trends: DetailTrends | null;
   region_info: RegionInfo;
   region_summary: RegionSummary | null;
   region_kotter: RegionKotterList[] | null;
@@ -101,6 +107,7 @@ function buildEventsFiltersQuery(
 
 export function RegionalPageWrapper({
   region_id,
+  trends,
   region_info,
   region_summary,
   region_kotter,
@@ -149,6 +156,20 @@ export function RegionalPageWrapper({
           filters={eventsFiltersQuery}
         />
       </div>
+      {trends && (
+        <>
+          <DetailTrendsSection
+            level="region"
+            trends={trends}
+            filters={eventsFiltersQuery}
+          />
+          <AoHighlights
+            level="region"
+            trends={trends}
+            filters={eventsFiltersQuery}
+          />
+        </>
+      )}
       {/* Drill-down: who to celebrate (Achievements) and who's drifting (Kotter).
           Balanced 2-col peers so neither stretches to leave dead space. */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start w-full max-w-6xl">
@@ -170,9 +191,17 @@ export function RegionalPageWrapper({
         />
         <AOBreakdownCard
           aos={region_ao_breakdown || []}
+          posts={trends?.aoPosts}
+          compared={Boolean(trends?.prior)}
           filters={eventsFiltersQuery}
         />
       </div>
+      {trends?.health && (
+        <DetailHealthSection
+          health={trends.health}
+          filters={eventsFiltersQuery}
+        />
+      )}
       {/* Event list */}
       <div className="grid grid-cols-1 gap-6 w-full max-w-6xl">
         <EventsCard
